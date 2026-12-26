@@ -52,7 +52,7 @@ services:
       retries: 30
 
   server:
-    image: twentycrm/twenty:v2.46.0@sha256:bb4e94f0215cbd14c7356b0324d9b7ac10ccd077042cd6d5058ad02ef2080605
+    image: &twenty-image twentycrm/twenty:v2.75.2@sha256:22bf95ef7e3205107913689073e5da8a8a60f8376c70488172d5395085a1e28a
     environment:
       <<: *twenty-environment
       DISABLE_DB_MIGRATIONS: "false"
@@ -76,7 +76,7 @@ services:
       retries: 160
 
   worker:
-    image: twentycrm/twenty:v2.46.0@sha256:bb4e94f0215cbd14c7356b0324d9b7ac10ccd077042cd6d5058ad02ef2080605
+    image: *twenty-image
     command: ["yarn", "worker:prod"]
     environment:
       <<: *twenty-environment

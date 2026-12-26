@@ -32,6 +32,7 @@ type roleMock struct {
 	roles     []map[string]any
 	members   []map[string]any
 	apps      []map[string]any
+	hooks     []map[string]any
 	invites   []map[string]any
 	own       map[string]any
 	defaultID string
@@ -49,7 +50,7 @@ func newRoleMock() *roleMock {
 	own := map[string]any{"id": safetyMember, "userId": safetyUser, "userWorkspaceId": safetyUser, "roles": []any{map[string]any{"id": roleTestOther}}}
 	recovery := map[string]any{"id": safetyRecovery, "userId": safetyRecovery, "userWorkspaceId": safetyRecovery, "roles": []any{map[string]any{"id": roleTestOther}}}
 	admin["workspaceMembers"] = []any{own, recovery}
-	return &roleMock{roles: []map[string]any{role, admin}, members: []map[string]any{own, recovery}, own: own, apps: []map[string]any{}, invites: []map[string]any{}, defaultID: roleTestOther, inputs: map[string]json.RawMessage{}, fail: map[string]error{}}
+	return &roleMock{roles: []map[string]any{role, admin}, members: []map[string]any{own, recovery}, own: own, apps: []map[string]any{}, hooks: []map[string]any{}, invites: []map[string]any{}, defaultID: roleTestOther, inputs: map[string]json.RawMessage{}, fail: map[string]error{}}
 }
 func (m *roleMock) MakeRequest(_ context.Context, req *graphql.Request, resp *graphql.Response) error {
 	m.calls = append(m.calls, req.OpName)
@@ -68,8 +69,9 @@ func (m *roleMock) MakeRequest(_ context.Context, req *graphql.Request, resp *gr
 		data["currentUser"] = map[string]any{"id": safetyUser, "disabled": false, "isEmailVerified": true, "workspaceMember": m.own, "workspaceMembers": m.members, "currentWorkspace": map[string]any{"id": safetyWorkspace}}
 	case "CurrentWorkspace":
 		data["currentWorkspace"] = map[string]any{"id": safetyWorkspace, "defaultRole": map[string]any{"id": m.defaultID}}
-	case "FindManyApplications":
+	case "RoleDeletionReferences":
 		data["findManyApplications"] = m.apps
+		data["webhooks"] = m.hooks
 	case "FindWorkspaceInvitations":
 		data["findWorkspaceInvitations"] = m.invites
 	case "CreateOneRole":
@@ -152,7 +154,7 @@ func roleResourceConfig(t *testing.T, model roleResourceModel) tfsdk.Config {
 	return tfsdk.Config(state)
 }
 func roleResourceTestModel() roleResourceModel {
-	return roleResourceModel{ID: types.StringValue(roleTestID), Label: types.StringValue("Managed"), Description: types.StringNull(), Icon: types.StringValue(""), IsEditable: types.BoolValue(true), CanBeAssignedToUsers: types.BoolValue(true), CanBeAssignedToAgents: types.BoolValue(false), CanBeAssignedToAPIKeys: types.BoolValue(false), CanUpdateAllSettings: types.BoolValue(false), CanAccessAllTools: types.BoolValue(false), CanReadAllObjectRecords: types.BoolValue(false), CanUpdateAllObjectRecords: types.BoolValue(false), CanSoftDeleteAllObjectRecords: types.BoolValue(false), CanDestroyAllObjectRecords: types.BoolValue(false), PermissionFlags: types.SetValueMust(types.StringType, nil)}
+	return roleResourceModel{ID: types.StringValue(roleTestID), Label: types.StringValue("Managed"), Description: types.StringNull(), Icon: types.StringValue(""), IsEditable: types.BoolValue(true), CanBeAssignedToUsers: types.BoolValue(true), CanBeAssignedToAgents: types.BoolValue(false), CanBeAssignedToAPIKeys: types.BoolValue(false), CanUpdateAllSettings: types.BoolValue(false), CanAccessAllTools: types.BoolValue(false), CanAccessAllInboxChannels: types.BoolValue(false), CanReadAllObjectRecords: types.BoolValue(false), CanUpdateAllObjectRecords: types.BoolValue(false), CanSoftDeleteAllObjectRecords: types.BoolValue(false), CanDestroyAllObjectRecords: types.BoolValue(false), PermissionFlags: types.SetValueMust(types.StringType, nil)}
 }
 func TestRoleResourceSchemaConfigureImport(t *testing.T) {
 	r := NewRoleResource().(*roleResource)
@@ -160,7 +162,7 @@ func TestRoleResourceSchemaConfigureImport(t *testing.T) {
 	r.Metadata(t.Context(), resource.MetadataRequest{ProviderTypeName: "twenty"}, &metadata)
 	var schema resource.SchemaResponse
 	r.Schema(t.Context(), resource.SchemaRequest{}, &schema)
-	if metadata.TypeName != "twenty_role" || len(schema.Schema.Attributes) != 15 {
+	if metadata.TypeName != "twenty_role" || len(schema.Schema.Attributes) != 16 {
 		t.Fatal("missing separate resource schema")
 	}
 	data := &ClientData{Client: &client.Session{}}
@@ -412,11 +414,20 @@ func TestRoleResourceMutationGuards(t *testing.T) {
 			m.roles[0]["workspaceMembers"] = []any{m.members[1]}
 			m.members[1]["roles"] = []any{map[string]any{"id": roleTestOther}, map[string]any{"id": roleTestID}}
 		},
-		"agents":                        func(m *roleMock) { m.roles[0]["agents"] = []any{map[string]any{"id": safetyWorkspace}} },
-		"api keys":                      func(m *roleMock) { m.roles[0]["apiKeys"] = []any{map[string]any{"id": safetyWorkspace}} },
-		"application":                   func(m *roleMock) { m.apps = []map[string]any{{"id": safetyWorkspace, "defaultRoleId": roleTestID}} },
-		"unknown application defaults":  func(m *roleMock) { m.apps = []map[string]any{{"id": safetyWorkspace}} },
-		"application visibility denied": func(m *roleMock) { m.fail["FindManyApplications"] = errors.New("private-token") },
+		"agents":                   func(m *roleMock) { m.roles[0]["agents"] = []any{map[string]any{"id": safetyWorkspace}} },
+		"api keys":                 func(m *roleMock) { m.roles[0]["apiKeys"] = []any{map[string]any{"id": safetyWorkspace}} },
+		"private agent visibility": func(m *roleMock) { m.roles[0]["canBeAssignedToAgents"] = true },
+		"application request": func(m *roleMock) {
+			m.apps = []map[string]any{{"id": safetyWorkspace, "requestedRoleId": roleTestID, "grantRoleId": nil}}
+		},
+		"application grant": func(m *roleMock) {
+			m.apps = []map[string]any{{"id": safetyWorkspace, "requestedRoleId": nil, "grantRoleId": roleTestID}}
+		},
+		"webhook": func(m *roleMock) {
+			m.hooks = []map[string]any{{"id": safetyWorkspace, "role": map[string]any{"id": roleTestID}}}
+		},
+		"unknown application roles":    func(m *roleMock) { m.apps = []map[string]any{{"id": safetyWorkspace}} },
+		"assignment visibility denied": func(m *roleMock) { m.fail["RoleDeletionReferences"] = errors.New("private-token") },
 	} {
 		t.Run("in use "+name, func(t *testing.T) { mock := newRoleMock(); change(mock); assertRoleMutationRejected(t, mock, true) })
 	}
@@ -489,7 +500,7 @@ func TestRoleAdministratorGuard(t *testing.T) {
 	}
 }
 func TestRoleSafetyWireValidation(t *testing.T) {
-	for _, op := range []string{"CurrentUser", "CurrentWorkspace", "GetRoles", "FindManyApplications"} {
+	for _, op := range []string{"CurrentUser", "CurrentWorkspace", "GetRoles", "RoleDeletionReferences"} {
 		for _, raw := range []string{"null", "{}", "[]"} {
 			api := roleSafetyClient{Client: rawRoleClient{raw: raw}}
 			var result any
@@ -500,54 +511,32 @@ func TestRoleSafetyWireValidation(t *testing.T) {
 	}
 }
 
-func TestRoleSafetyApplicationsWireValidation(t *testing.T) {
+func TestRoleDeletionReferencesWireValidation(t *testing.T) {
 	t.Parallel()
-	for name, raw := range map[string]string{
-		"absent list":             `{}`,
-		"null list":               `{"findManyApplications":null}`,
-		"wrong list type":         `{"findManyApplications":{}}`,
-		"null application":        `{"findManyApplications":[null]}`,
-		"missing ID":              `{"findManyApplications":[{"defaultRoleId":null}]}`,
-		"null ID":                 `{"findManyApplications":[{"id":null,"defaultRoleId":null}]}`,
-		"invalid ID":              `{"findManyApplications":[{"id":"not-a-uuid","defaultRoleId":null}]}`,
-		"wrong ID type":           `{"findManyApplications":[{"id":42,"defaultRoleId":null}]}`,
-		"case-only duplicate IDs": fmt.Sprintf(`{"findManyApplications":[{"id":%q,"defaultRoleId":null},{"id":%q,"defaultRoleId":null}]}`, standardAdminRole, strings.ToUpper(standardAdminRole)),
-		"missing default role":    fmt.Sprintf(`{"findManyApplications":[{"id":%q}]}`, safetyWorkspace),
-		"invalid default role":    fmt.Sprintf(`{"findManyApplications":[{"id":%q,"defaultRoleId":"not-a-uuid"}]}`, safetyWorkspace),
-		"wrong default role type": fmt.Sprintf(`{"findManyApplications":[{"id":%q,"defaultRoleId":false}]}`, safetyWorkspace),
+	app := fmt.Sprintf(`{"id":%q,"requestedRoleId":null,"grantRoleId":null}`, safetyWorkspace)
+	hook := fmt.Sprintf(`{"id":%q,"role":{"id":%q}}`, safetyWorkspace, roleTestOther)
+	for name, tc := range map[string]struct {
+		apps, hooks string
+		valid       bool
+	}{
+		"empty":                  {"[]", "[]", true},
+		"unrelated":              {"[" + app + "]", "[" + hook + "]", true},
+		"null applications":      {"null", "[]", false},
+		"duplicate applications": {"[" + app + "," + app + "]", "[]", false},
+		"missing request":        {fmt.Sprintf(`[{"id":%q,"grantRoleId":null}]`, safetyWorkspace), "[]", false},
+		"missing grant":          {fmt.Sprintf(`[{"id":%q,"requestedRoleId":null}]`, safetyWorkspace), "[]", false},
+		"invalid grant":          {"[" + strings.Replace(app, `"grantRoleId":null`, `"grantRoleId":false`, 1) + "]", "[]", false},
+		"invalid request":        {"[" + strings.Replace(app, "null", `"bad"`, 1) + "]", "[]", false},
+		"null hooks":             {"[]", "null", false},
+		"duplicate hooks":        {"[]", "[" + hook + "," + hook + "]", false},
+		"null webhook role":      {"[]", fmt.Sprintf(`[{"id":%q,"role":null}]`, safetyWorkspace), false},
+		"invalid webhook role":   {"[]", "[" + strings.Replace(hook, roleTestOther, "invalid", 1) + "]", false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			_, err := client.FindManyApplications(t.Context(), roleSafetyClient{rawRoleClient{raw: raw}})
-			if !errors.Is(err, errInvalidRoleResponse) {
-				t.Fatalf("got %v, want errInvalidRoleResponse", err)
-			}
-		})
-	}
-	for name, raw := range map[string]string{
-		"empty list":        `{"findManyApplications":[]}`,
-		"null default role": fmt.Sprintf(`{"findManyApplications":[{"id":%q,"defaultRoleId":null}]}`, safetyWorkspace),
-		"UUID default role": fmt.Sprintf(`{"findManyApplications":[{"id":%q,"defaultRoleId":%q}]}`, safetyWorkspace, roleTestID),
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			response, err := client.FindManyApplications(t.Context(), roleSafetyClient{rawRoleClient{raw: raw}})
-			if err != nil {
-				t.Fatal(err)
-			}
-			switch name {
-			case "empty list":
-				if len(response.FindManyApplications) != 0 {
-					t.Fatal("empty application list must remain empty")
-				}
-			case "null default role":
-				if len(response.FindManyApplications) != 1 || !response.FindManyApplications[0].DefaultRoleId.IsNull() {
-					t.Fatal("null default role must remain null")
-				}
-			case "UUID default role":
-				if len(response.FindManyApplications) != 1 || response.FindManyApplications[0].DefaultRoleId.GetOrEmpty() != roleTestID {
-					t.Fatal("default role UUID must be preserved")
-				}
+			raw := fmt.Sprintf(`{"findManyApplications":%s,"webhooks":%s}`, tc.apps, tc.hooks)
+			_, err := client.RoleDeletionReferences(t.Context(), roleSafetyClient{rawRoleClient{raw: raw}})
+			if tc.valid && err != nil || !tc.valid && !errors.Is(err, errInvalidRoleResponse) {
+				t.Fatalf("valid=%v, err=%v", tc.valid, err)
 			}
 		})
 	}

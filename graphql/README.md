@@ -22,11 +22,11 @@ Generation verifies the schema and license checksums and uses the tool version p
 
 ## Schema source and updates
 
-The schema is an unmodified copy from [Twenty v2.46.0's SDK][schema]. Its [MIT license][license] is preserved in [LICENSE](LICENSE), with file hashes in [SHA256SUMS](SHA256SUMS). Provider-authored code remains MPL-2.0.
+The schema is an unmodified copy from [Twenty v2.75.2's SDK][schema]. Its [MIT license][license] is preserved in [LICENSE](LICENSE), with file hashes in [SHA256SUMS](SHA256SUMS). Provider-authored code remains MPL-2.0.
 
 To update it, copy the schema and SDK license from a specific upstream release commit, update the version and source links here, and run `sha256sum schema.graphql LICENSE > SHA256SUMS` from this directory. Use upstream files, not live introspection.
 
 Regenerate and review the changes, then run unit and disposable acceptance tests. Schema checks cannot detect changes in server behavior. If changing the supported Twenty baseline, also update the acceptance images, workflow, and documented minimum.
 
-[schema]: https://raw.githubusercontent.com/twentyhq/twenty/9070979232c4f37165108a2eb5a4042e0cfdc3d6/packages/twenty-client-sdk/src/metadata/generated/schema.graphql
-[license]: https://raw.githubusercontent.com/twentyhq/twenty/9070979232c4f37165108a2eb5a4042e0cfdc3d6/packages/twenty-client-sdk/LICENSE
+[schema]: https://raw.githubusercontent.com/twentyhq/twenty/f94a9dd24312d774a1e709910afca0571c320c84/packages/twenty-client-sdk/src/metadata/generated/schema.graphql
+[license]: https://raw.githubusercontent.com/twentyhq/twenty/f94a9dd24312d774a1e709910afca0571c320c84/packages/twenty-client-sdk/LICENSE

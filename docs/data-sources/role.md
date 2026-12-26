@@ -37,6 +37,7 @@ Returned flags and global grants describe the role, not its complete effective p
 
 ### Read-Only
 
+- `can_access_all_inbox_channels` (Boolean) Whether the role grants access to all inbox channels.
 - `can_access_all_tools` (Boolean) Whether the role grants access to all tools.
 - `can_be_assigned_to_agents` (Boolean) Whether the role can be assigned to agents.
 - `can_be_assigned_to_api_keys` (Boolean) Whether the role can be assigned to API keys.

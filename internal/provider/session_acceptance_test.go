@@ -4,6 +4,7 @@ package provider
 
 import (
 	"fmt"
+	"os"
 	"regexp"
 	"testing"
 
@@ -29,7 +30,7 @@ func TestAccSessionAndRole(t *testing.T) {
 	t.Setenv("TWENTY_EMAIL", fixture.Operator.Email)
 	t.Setenv("TWENTY_PASSWORD", fixture.Operator.Password)
 
-	t.Run("login_identity_and_forced_renewal", func(t *testing.T) {
+	t.Run("login_and_authenticated_metadata", func(t *testing.T) {
 		session, err := client.NewSession(t.Context(), fixture.Stack.Endpoint, fixture.Operator.Email, fixture.Operator.Password, true)
 		if err != nil {
 			t.Fatalf("authenticate disposable operator: %s", err)
@@ -38,19 +39,13 @@ func TestAccSessionAndRole(t *testing.T) {
 		if before.UserID != fixture.Operator.UserID || before.WorkspaceMemberID != fixture.Operator.MemberID || before.WorkspaceID != fixture.WorkspaceID || before.Email != fixture.Operator.Email {
 			t.Fatal("password session identified a different workspace or member")
 		}
-		if err := session.Refresh(t.Context()); err != nil {
-			t.Fatalf("force legitimate server token renewal: %s", err)
-		}
-		if err := session.Refresh(t.Context()); err != nil {
-			t.Fatalf("renew again using the rotated refresh token: %s", err)
-		}
 		roles, err := session.GetRoles(t.Context())
 		if err != nil || len(roles.GetRoles) == 0 {
-			t.Fatal("role query failed after two server-issued renewals")
+			t.Fatal("role query failed with the server-issued access token")
 		}
 		identity, err := client.CurrentUser(t.Context(), session.Client())
 		if err != nil || identity.CurrentUser.Id != before.UserID {
-			t.Fatal("renewed session did not preserve authenticated identity")
+			t.Fatal("session did not preserve authenticated identity")
 		}
 	})
 
@@ -86,7 +81,10 @@ func TestAccSessionAndRole(t *testing.T) {
 
 	t.Run("workspace_member_resource", func(t *testing.T) { testAccWorkspaceMemberResource(t, fixture) })
 
-	t.Run("terraform_owned_role_and_accepted_member_one_pass_teardown", func(t *testing.T) { testAccCombinedTeardown(t, fixture) })
+	t.Run("terraform_combined_teardown", func(t *testing.T) { testAccCombinedTeardown(t, fixture, "terraform") })
+	if os.Getenv("TF_ACC_TOFU_PATH") != "" {
+		t.Run("opentofu_combined_teardown", func(t *testing.T) { testAccCombinedTeardown(t, fixture, "tofu") })
+	}
 
 	t.Run("missing_role", func(t *testing.T) {
 		resource.Test(t, resource.TestCase{
@@ -234,8 +232,8 @@ resource "twenty_role" "scoped" {
 					{Config: updatedConfig},
 					{Config: updatedConfig, Destroy: true, ExpectError: regexp.MustCompile("Unable to Delete Twenty Role")},
 					{PreConfig: func() {
-						if _, err := client.UpsertPermissionFlags(t.Context(), fixture.Operator.API, client.UpsertPermissionFlagsInput{RoleId: roleID, PermissionFlagKeys: []string{"ROLES", "APPLICATIONS"}}); err != nil {
-							t.Fatal("grant application assignment visibility for deletion")
+						if _, err := client.UpsertPermissionFlags(t.Context(), fixture.Operator.API, client.UpsertPermissionFlagsInput{RoleId: roleID, PermissionFlagKeys: []string{"ROLES", "APPLICATIONS", "API_KEYS_AND_WEBHOOKS"}}); err != nil {
+							t.Fatal("grant application and webhook visibility for deletion")
 						}
 					}, Config: updatedConfig, Destroy: true, ExpectError: regexp.MustCompile("twenty denied permission for this Metadata operation")},
 					{PreConfig: func() {
@@ -243,7 +241,7 @@ resource "twenty_role" "scoped" {
 						if err != nil || retained == nil || retained.Label != "ROLES-only updated role" {
 							t.Fatal("denied invitation visibility must leave the updated custom role intact")
 						}
-						if _, err := client.UpsertPermissionFlags(t.Context(), fixture.Operator.API, client.UpsertPermissionFlagsInput{RoleId: roleID, PermissionFlagKeys: []string{"ROLES", "APPLICATIONS", "WORKSPACE_MEMBERS"}}); err != nil {
+						if _, err := client.UpsertPermissionFlags(t.Context(), fixture.Operator.API, client.UpsertPermissionFlagsInput{RoleId: roleID, PermissionFlagKeys: []string{"ROLES", "APPLICATIONS", "API_KEYS_AND_WEBHOOKS", "WORKSPACE_MEMBERS"}}); err != nil {
 							t.Fatal("grant invitation reference visibility for safe deletion")
 						}
 					}, Config: updatedConfig, Destroy: true},

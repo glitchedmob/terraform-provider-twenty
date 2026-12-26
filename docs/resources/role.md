@@ -30,7 +30,7 @@ resource "twenty_role" "triage" {
 AI, AI_SETTINGS, API_KEYS_AND_WEBHOOKS, APPLICATIONS, BILLING,
 CODE_INTERPRETER_TOOL, CONNECTED_ACCOUNTS, CREATE_CALENDAR_EVENT_TOOL,
 DATA_MODEL, DOWNLOAD_FILE, EXPORT_CSV, HTTP_REQUEST_TOOL, IMPERSONATE,
-IMPORT_CSV, LAYOUTS, MARKETPLACE_APPS, PROFILE_INFORMATION, ROLES,
+IMPORT_CSV, LAYOUTS, MARKETPLACE_APPS, PROFILE_INFORMATION, READ_PRIVATE_CHANNELS, ROLES,
 SECURITY, SEND_EMAIL_TOOL, SSO_BYPASS, UPLOAD_FILE, VIEWS, WORKFLOWS,
 WORKSPACE, WORKSPACE_MEMBERS
 ```
@@ -39,7 +39,9 @@ WORKSPACE, WORKSPACE_MEMBERS
 
 Built-in, non-editable, workspace-default, and operator roles are protected. Admin, Member, and Guest labels are reserved case-insensitively. Reducing settings access or user assignability must leave an assigned, user-assignable full-settings administrator other than the operator; explicit flags alone do not qualify. Keep usable recovery credentials outside Terraform.
 
-Deletion refuses member, agent, or visible API-key assignments, application defaults, and all stored explicit invitation references, including expired invitations and those outside Terraform. Expired keys count too. Deliberately remove or replace references first, using membership resources where applicable or supported Twenty administration. The provider never rebinds assignments or cancels invitations to unblock role deletion.
+Deletion refuses member, visible agent, API key and webhook assignments, requested and granted application roles, and explicit invitation references. Expired keys and invitations count too. The provider never cancels invitations or reassigns access to unblock role deletion.
+
+Twenty hides private agents owned by other users. Before deleting an agent-assignable role, have the owners remove all assignments, then apply `can_be_assigned_to_agents = false` separately. Turning off assignment does not prove private agents were removed.
 
 ## Import
 
@@ -68,6 +70,7 @@ The shared lock covers only one provider configuration, not other aliases, runs,
 
 ### Optional
 
+- `can_access_all_inbox_channels` (Boolean) Grants access to all inbox channels. Defaults to false.
 - `can_access_all_tools` (Boolean) Grants all tools permissions. Defaults to false.
 - `can_be_assigned_to_agents` (Boolean) Whether agents can receive the role. Defaults to false.
 - `can_be_assigned_to_api_keys` (Boolean) Whether API keys can receive the role. Defaults to false.

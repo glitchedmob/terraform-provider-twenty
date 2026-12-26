@@ -78,7 +78,7 @@ func assertRoleInvitationCalls(t *testing.T, mock *roleMock, deleted bool) {
 	for _, op := range mock.calls {
 		counts[op]++
 		switch op {
-		case "CurrentUser", "CurrentWorkspace", "GetRoles", "FindManyApplications", "FindWorkspaceInvitations":
+		case "CurrentUser", "CurrentWorkspace", "GetRoles", "RoleDeletionReferences", "FindWorkspaceInvitations":
 		case "DeleteOneRole":
 			if deleted {
 				continue
@@ -88,7 +88,7 @@ func assertRoleInvitationCalls(t *testing.T, mock *roleMock, deleted bool) {
 			t.Fatal("unexpected mutation, invitation cancellation, or retry", op)
 		}
 	}
-	if counts["FindWorkspaceInvitations"] != 1 || counts["FindManyApplications"] != 1 || counts["DeleteOneRole"] != map[bool]int{true: 1, false: 0}[deleted] {
+	if counts["FindWorkspaceInvitations"] != 1 || counts["RoleDeletionReferences"] != 1 || counts["DeleteOneRole"] != map[bool]int{true: 1, false: 0}[deleted] {
 		t.Fatal("deletion did not use one fresh safety read and at most one mutation")
 	}
 }
@@ -196,7 +196,7 @@ func TestRoleDeletePartialInvitationDataAndCancellation(t *testing.T) {
 func TestRoleCreateUpdateDoNotReadInvitationsOrApplications(t *testing.T) {
 	for _, create := range []bool{false, true} {
 		mock := newRoleMock()
-		mock.fail["FindWorkspaceInvitations"], mock.fail["FindManyApplications"] = errors.New("unavailable"), errors.New("unavailable")
+		mock.fail["FindWorkspaceInvitations"], mock.fail["RoleDeletionReferences"] = errors.New("unavailable"), errors.New("unavailable")
 		r := mockRoleResource(mock)
 		model := roleResourceTestModel()
 		state := roleResourceState(t, model)
@@ -217,7 +217,7 @@ func TestRoleCreateUpdateDoNotReadInvitationsOrApplications(t *testing.T) {
 			}
 		}
 		for _, op := range mock.calls {
-			if op == "FindWorkspaceInvitations" || op == "FindManyApplications" {
+			if op == "FindWorkspaceInvitations" || op == "RoleDeletionReferences" {
 				t.Fatal("create/update read deletion-only safety lists")
 			}
 		}
@@ -228,7 +228,7 @@ func TestRoleDeleteMissingSkipsUnrelatedInvitationRead(t *testing.T) {
 	for _, complete := range []bool{false, true} {
 		mock := newRoleMock()
 		mock.roles = mock.roles[1:]
-		mock.fail["FindWorkspaceInvitations"], mock.fail["FindManyApplications"] = errors.New("unavailable"), errors.New("unavailable")
+		mock.fail["FindWorkspaceInvitations"], mock.fail["RoleDeletionReferences"] = errors.New("unavailable"), errors.New("unavailable")
 		if !complete {
 			mock.fail["GetRoles"] = errors.New("unavailable")
 		}
@@ -239,7 +239,7 @@ func TestRoleDeleteMissingSkipsUnrelatedInvitationRead(t *testing.T) {
 			t.Fatal("only a complete role read can authorize absent-role destroy")
 		}
 		for _, op := range mock.calls {
-			if op == "FindWorkspaceInvitations" || op == "FindManyApplications" || op == "DeleteOneRole" {
+			if op == "FindWorkspaceInvitations" || op == "RoleDeletionReferences" || op == "DeleteOneRole" {
 				t.Fatal("absent role required unrelated edits or reads")
 			}
 		}

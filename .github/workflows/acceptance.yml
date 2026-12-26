@@ -13,7 +13,7 @@ permissions:
 jobs:
   acceptance:
     # Exercise the minimum supported server version, not a floating latest tag.
-    name: Twenty v2.46.0 minimum
+    name: Twenty v2.75.2 minimum
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -26,18 +26,24 @@ jobs:
         with:
           terraform_version: "1.14.7"
           terraform_wrapper: false
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: "1.13.9"
+          tofu_wrapper: false
       - name: Check disposable-stack prerequisites
         run: |
           docker version
           docker compose version
           terraform version
+          tofu version
+          echo "TF_ACC_TOFU_PATH=$(command -v tofu)" >> "$GITHUB_ENV"
       - run: go mod download
       - run: make testacc
       - name: Upload redacted container diagnostics
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: twenty-v2.46.0-logs
+          name: twenty-v2.75.2-logs
           path: _artifacts/
           if-no-files-found: ignore
           retention-days: 7

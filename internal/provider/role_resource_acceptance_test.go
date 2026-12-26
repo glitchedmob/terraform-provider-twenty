@@ -32,12 +32,13 @@ resource "twenty_role" "test" {
  can_be_assigned_to_api_keys = %t
  can_update_all_settings = %t
  can_access_all_tools = %t
+ can_access_all_inbox_channels = %t
  can_read_all_object_records = %t
  can_update_all_object_records = %t
  can_soft_delete_all_object_records = %t
  can_destroy_all_object_records = %t
 }
-`, label, description, icon, flags, grants, grants, grants, grants, grants, grants, grants, grants)
+`, label, description, icon, flags, grants, grants, grants, grants, grants, grants, grants, grants, grants)
 	}
 	capture := func(s *terraform.State) error {
 		id = s.RootModule().Resources[address].Primary.ID
@@ -49,7 +50,7 @@ resource "twenty_role" "test" {
 	update := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)}}
 	empty := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}
 	initial := config("Terraform acceptance role", `"Test description"`, `"IconUser"`, `["ROLES", "WORKSPACE_MEMBERS"]`, false)
-	granted := config("Terraform renamed role", `""`, `""`, `["ROLES"]`, true)
+	granted := config("Terraform renamed role", `""`, `""`, `["READ_PRIVATE_CHANNELS"]`, true)
 	cleared := config("Terraform renamed role", "null", "null", "[]", false)
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: acceptanceFactories(),
@@ -66,7 +67,7 @@ resource "twenty_role" "test" {
 		Steps: []resource.TestStep{
 			{Config: initial, Check: resource.ComposeAggregateTestCheckFunc(capture, resource.TestCheckResourceAttr(address, "permission_flags.#", "2"), resource.TestCheckResourceAttr(address, "can_read_all_object_records", "false"), resource.TestCheckResourceAttr(address, "description", "Test description"))},
 			{ResourceName: address, ImportState: true, ImportStateVerify: true},
-			{Config: granted, ConfigPlanChecks: update, Check: resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(address, "permission_flags.#", "1"), resource.TestCheckResourceAttr(address, "can_update_all_settings", "true"), resource.TestCheckResourceAttr(address, "can_access_all_tools", "true"), resource.TestCheckResourceAttr(address, "can_read_all_object_records", "true"), resource.TestCheckResourceAttr(address, "can_update_all_object_records", "true"), resource.TestCheckResourceAttr(address, "can_soft_delete_all_object_records", "true"), resource.TestCheckResourceAttr(address, "can_destroy_all_object_records", "true"), resource.TestCheckResourceAttr(address, "description", ""), resource.TestCheckResourceAttr(address, "icon", ""))},
+			{Config: granted, ConfigPlanChecks: update, Check: resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(address, "permission_flags.#", "1"), resource.TestCheckResourceAttr(address, "can_update_all_settings", "true"), resource.TestCheckResourceAttr(address, "can_access_all_tools", "true"), resource.TestCheckResourceAttr(address, "can_access_all_inbox_channels", "true"), resource.TestCheckResourceAttr(address, "can_read_all_object_records", "true"), resource.TestCheckResourceAttr(address, "can_update_all_object_records", "true"), resource.TestCheckResourceAttr(address, "can_soft_delete_all_object_records", "true"), resource.TestCheckResourceAttr(address, "can_destroy_all_object_records", "true"), resource.TestCheckResourceAttr(address, "description", ""), resource.TestCheckResourceAttr(address, "icon", ""))},
 			{ResourceName: address, ImportState: true, ImportStateVerify: true},
 			{Config: cleared, ConfigPlanChecks: update, Check: resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(address, "permission_flags.#", "0"), resource.TestCheckNoResourceAttr(address, "description"), resource.TestCheckNoResourceAttr(address, "icon"), resource.TestCheckResourceAttr(address, "can_read_all_object_records", "false"), resource.TestCheckResourceAttr(address, "can_update_all_settings", "false"))},
 			{Config: cleared, ConfigPlanChecks: empty},
@@ -99,6 +100,7 @@ resource "twenty_role" "test" {
 				resource.TestCheckResourceAttr(address, "can_be_assigned_to_api_keys", "false"),
 				resource.TestCheckResourceAttr(address, "can_update_all_settings", "false"),
 				resource.TestCheckResourceAttr(address, "can_access_all_tools", "false"),
+				resource.TestCheckResourceAttr(address, "can_access_all_inbox_channels", "false"),
 				resource.TestCheckResourceAttr(address, "can_read_all_object_records", "false"),
 				resource.TestCheckResourceAttr(address, "can_update_all_object_records", "false"),
 				resource.TestCheckResourceAttr(address, "can_soft_delete_all_object_records", "false"),
