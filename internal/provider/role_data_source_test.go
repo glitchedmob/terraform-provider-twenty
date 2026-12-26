@@ -33,7 +33,7 @@ func TestRoleDataSourceMetadataAndSchema(t *testing.T) {
 	}
 	var response datasource.SchemaResponse
 	d.Schema(t.Context(), datasource.SchemaRequest{}, &response)
-	if response.Diagnostics.HasError() || len(response.Schema.Attributes) != 16 {
+	if response.Diagnostics.HasError() || len(response.Schema.Attributes) != 17 {
 		t.Fatal("expected the role schema and no diagnostics")
 	}
 	for name, attribute := range response.Schema.Attributes {
@@ -360,7 +360,7 @@ func roleTestFixture(id, label string) map[string]any {
 	return map[string]any{
 		"id": id, "label": label, "universalIdentifier": nil, "description": nil, "icon": nil,
 		"isEditable": false, "canBeAssignedToUsers": false, "canBeAssignedToAgents": false, "canBeAssignedToApiKeys": false,
-		"canUpdateAllSettings": false, "canAccessAllTools": false, "canReadAllObjectRecords": false, "canUpdateAllObjectRecords": false,
+		"canUpdateAllSettings": false, "canAccessAllTools": false, "canAccessAllInboxChannels": false, "canReadAllObjectRecords": false, "canUpdateAllObjectRecords": false,
 		"canSoftDeleteAllObjectRecords": false, "canDestroyAllObjectRecords": false,
 		"permissionFlags": []any{}, "objectPermissions": []any{}, "fieldPermissions": []any{},
 		"rowLevelPermissionPredicates": []any{}, "rowLevelPermissionPredicateGroups": []any{},

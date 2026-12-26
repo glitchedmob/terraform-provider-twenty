@@ -56,7 +56,7 @@ func (p *TwentyProvider) Metadata(_ context.Context, _ provider.MetadataRequest,
 
 func (p *TwentyProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manage Twenty roles and workspace memberships through Metadata GraphQL. Requires Twenty v2.46.0 or later and a dedicated verified automation account.",
+		MarkdownDescription: "Manage Twenty roles and workspace memberships through Metadata GraphQL. Requires Twenty v2.75.2 or later and a dedicated verified automation account.",
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
 				MarkdownDescription: "Instance HTTPS base URL without `/metadata`, other paths, credentials, query, or fragment. Environment fallback: `TWENTY_ENDPOINT`. No default.",

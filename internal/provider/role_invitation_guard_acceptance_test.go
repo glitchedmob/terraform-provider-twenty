@@ -16,7 +16,7 @@ import (
 // The invitation is external to Terraform, so no dependency can order its
 // removal. A refused destroy must leave valid, readable invitation metadata.
 func testAccExternalInvitationRoleGuard(t *testing.T, fixture *acceptance.Fixture) {
-	cli := newDisposableTerraform(t, fixture, fixture.Stack.Endpoint)
+	cli := newDisposableCLI(t, fixture, fixture.Stack.Endpoint, "terraform")
 	cli.writeConfig(t, `terraform {
  required_providers { twenty = { source = "glitchedmob/twenty" } }
 }

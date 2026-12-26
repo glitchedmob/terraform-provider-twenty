@@ -349,7 +349,7 @@ func providerAuthFixture(t *testing.T) (*httptest.Server, *int) {
 			}
 			value = map[string]any{"loginToken": map[string]any{"token": "test-login", "expiresAt": expiry}}
 		case "GetAuthTokensFromLoginToken":
-			value = map[string]any{"tokens": map[string]any{"accessOrWorkspaceAgnosticToken": map[string]any{"token": "test-access", "expiresAt": expiry}, "refreshToken": map[string]any{"token": "test-refresh", "expiresAt": expiry}}}
+			value = map[string]any{"tokens": map[string]any{"accessOrWorkspaceAgnosticToken": map[string]any{"token": "test-access", "expiresAt": expiry}}}
 		case "CurrentUser":
 			member := map[string]any{"id": "00000000-0000-4000-8000-000000000203", "userId": "00000000-0000-4000-8000-000000000201", "userWorkspaceId": "00000000-0000-4000-8000-000000000204", "userEmail": "automation@example.invalid", "roles": []any{map[string]any{"id": "00000000-0000-4000-8000-000000000205"}}}
 			value = map[string]any{"id": "00000000-0000-4000-8000-000000000201", "email": "automation@example.invalid", "isEmailVerified": true, "disabled": false, "hasPassword": true,

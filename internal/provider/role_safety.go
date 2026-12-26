@@ -26,6 +26,7 @@ func reservedRoleLabel(label string) bool {
 
 var (
 	errUnsafeRole              = errors.New("role mutation refused: the role is protected, in use, or would remove the independent full-settings recovery administrator outside the operator")
+	errAgentRoleVisibility     = errors.New("role deletion refused: Twenty hides private agents owned by other users. Verify and remove all agent assignments, then apply can_be_assigned_to_agents = false before destroying this role")
 	errRoleInvitationReference = errors.New("role deletion refused: a stored workspace invitation explicitly references this role, including possibly expired invitations. Inspect and deliberately revoke or replace those invitations through supported Twenty administration before deleting the role. No invitation was changed")
 )
 
@@ -62,15 +63,8 @@ func (c roleSafetyClient) MakeRequest(ctx context.Context, req *graphql.Request,
 				err = errInvalidRoleResponse
 			}
 		}
-	case "FindManyApplications":
-		var apps []map[string]json.RawMessage
-		apps, err = wireList(data["findManyApplications"])
-		for _, app := range apps {
-			if len(app["defaultRoleId"]) == 0 || (string(app["defaultRoleId"]) != "null" && !wireUUID(app["defaultRoleId"])) {
-				err = errInvalidRoleResponse
-				break
-			}
-		}
+	case "RoleDeletionReferences":
+		err = validateRoleDeletionReferences(data)
 	default:
 		err = errInvalidRoleResponse
 	}
@@ -80,6 +74,31 @@ func (c roleSafetyClient) MakeRequest(ctx context.Context, req *graphql.Request,
 	resp.Extensions, resp.Errors = wire.Extensions, wire.Errors
 	return nil
 }
+func validateRoleDeletionReferences(data map[string]json.RawMessage) error {
+	apps, err := wireList(data["findManyApplications"])
+	if err != nil {
+		return err
+	}
+	for _, app := range apps {
+		for _, key := range []string{"requestedRoleId", "grantRoleId"} {
+			if string(app[key]) != "null" && !wireUUID(app[key]) {
+				return errInvalidRoleResponse
+			}
+		}
+	}
+	hooks, err := wireList(data["webhooks"])
+	if err != nil {
+		return err
+	}
+	for _, hook := range hooks {
+		var role map[string]json.RawMessage
+		if json.Unmarshal(hook["role"], &role) != nil || !wireUUID(role["id"]) {
+			return errInvalidRoleResponse
+		}
+	}
+	return nil
+}
+
 func wireUUID(raw json.RawMessage) bool {
 	var id string
 	return json.Unmarshal(raw, &id) == nil && validRoleUUID(id)
@@ -149,7 +168,7 @@ type roleSafetySnapshot struct {
 	roles         []client.GetRolesGetRolesRole
 	user          client.CurrentUserCurrentUser
 	defaultRoleID string
-	applications  []client.FindManyApplicationsFindManyApplicationsApplication
+	references    *client.RoleDeletionReferencesResponse
 	invitations   []client.Invitation
 }
 
@@ -216,7 +235,7 @@ func readRoleSafety(ctx context.Context, api graphql.Client, identity client.Ide
 	}
 	return s, nil
 }
-func sameRoleIDs(a, b []client.RoleDetails) bool {
+func sameRoleIDs(a, b []client.AssignedRole) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -275,7 +294,10 @@ func (s *roleSafetySnapshot) guard(id string, deleting, canUpdateAllSettings, ca
 		if len(role.WorkspaceMembers) != 0 || len(role.Agents) != 0 || len(role.ApiKeys) != 0 {
 			return errUnsafeRole
 		}
-		if s.applications == nil {
+		if role.CanBeAssignedToAgents {
+			return errAgentRoleVisibility
+		}
+		if s.references == nil || s.references.FindManyApplications == nil || s.references.Webhooks == nil {
 			return errInvalidRoleResponse
 		}
 		if s.invitations == nil {
@@ -288,8 +310,13 @@ func (s *roleSafetySnapshot) guard(id string, deleting, canUpdateAllSettings, ca
 				return errRoleInvitationReference
 			}
 		}
-		for _, app := range s.applications {
-			if value, err := app.DefaultRoleId.Get(); err == nil && strings.EqualFold(value, id) {
+		for _, app := range s.references.FindManyApplications {
+			if strings.EqualFold(app.RequestedRoleId.GetOrEmpty(), id) || strings.EqualFold(app.GrantRoleId.GetOrEmpty(), id) {
+				return errUnsafeRole
+			}
+		}
+		for _, hook := range s.references.Webhooks {
+			if strings.EqualFold(hook.Role.GetOrEmpty().Id, id) {
 				return errUnsafeRole
 			}
 		}

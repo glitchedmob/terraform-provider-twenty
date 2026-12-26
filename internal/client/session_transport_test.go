@@ -23,7 +23,7 @@ func TestDiagnosticMessage(t *testing.T) {
 		errPasswordDisabled, errCaptchaRequired, errMFARequired, errEmailUnverified,
 		errAccountDisabled, errPermissionDenied, errMalformedResponse, errMalformedIdentity,
 		errRedirect, errRequestFailed, errResponseTooLarge, errRequestTooLarge,
-		errSessionExpired, errRenewalFailed, errAuthentication, errRoleDeletionCache, errServer,
+		errSessionExpired, errAuthentication, errRoleDeletionCache, errServer,
 		context.Canceled, context.DeadlineExceeded,
 	} {
 		t.Run(known.Error(), func(t *testing.T) {
@@ -172,6 +172,36 @@ func TestSessionSanitizedAuthenticationFailures(t *testing.T) {
 			s, err := NewSession(t.Context(), server.URL, sessionEmail, sessionPassword, true)
 			if s != nil || !errors.Is(err, test.want) || strings.Contains(err.Error(), "secret-token") || strings.Contains(err.Error(), sessionEmail) {
 				t.Fatalf("expected sanitized error %v, got %v", test.want, err)
+			}
+		})
+	}
+}
+
+func TestRoleDeletionReferenceRoots(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		data string
+		want error
+	}{
+		"both":                 {`{"findManyApplications":[],"webhooks":[]}`, nil},
+		"missing applications": {`{"webhooks":[]}`, errMalformedResponse},
+		"missing webhooks":     {`{"findManyApplications":[]}`, errMalformedResponse},
+		"null applications":    {`{"findManyApplications":null,"webhooks":[]}`, errMalformedResponse},
+		"null webhooks":        {`{"findManyApplications":[],"webhooks":null}`, errMalformedResponse},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newSessionFixture(t)
+			s := f.session(t)
+			f.override = func(w http.ResponseWriter, op string) bool {
+				if op != "RoleDeletionReferences" {
+					return false
+				}
+				_, _ = fmt.Fprintf(w, `{"data":%s}`, tc.data)
+				return true
+			}
+			if _, err := RoleDeletionReferences(t.Context(), s); !errors.Is(err, tc.want) {
+				t.Fatalf("expected %v, got %v", tc.want, err)
 			}
 		})
 	}

@@ -497,34 +497,19 @@ func TestLoginMixedOptionalVariables(t *testing.T) {
 	})
 }
 
-func TestExchangeAndRenewExpiry(t *testing.T) {
+func TestExchangeAccessTokenExpiry(t *testing.T) {
 	t.Parallel()
 	const tokens = `{"tokens":{
-		"accessOrWorkspaceAgnosticToken":{"token":"synthetic-access-token","expiresAt":"2030-01-02T03:04:05.123456789+02:30"},
-		"refreshToken":{"token":"synthetic-refresh-token","expiresAt":"2030-02-02T03:04:05Z"}
+		"accessOrWorkspaceAgnosticToken":{"token":"synthetic-access-token","expiresAt":"2030-01-02T03:04:05.123456789+02:30"}
 	}}`
-	t.Run("exchange", func(t *testing.T) {
-		c := newMemoryClient(t, "GetAuthTokensFromLoginToken", `{"getAuthTokensFromLoginToken":`+tokens+`}`)
-		response, err := client.GetAuthTokensFromLoginToken(t.Context(), c, "synthetic-login-token", "https://twenty.example.invalid")
-		if err != nil {
-			t.Fatal(err)
-		}
-		assertVariables(t, c, map[string]any{"loginToken": "synthetic-login-token", "origin": "https://twenty.example.invalid"})
-		pair := response.GetAuthTokensFromLoginToken.Tokens
-		assertToken(t, pair.AccessOrWorkspaceAgnosticToken, "synthetic-access-token", "2030-01-02T03:04:05.123456789+02:30")
-		assertToken(t, pair.RefreshToken, "synthetic-refresh-token", "2030-02-02T03:04:05Z")
-	})
-	t.Run("renew", func(t *testing.T) {
-		c := newMemoryClient(t, "RenewToken", `{"renewToken":`+tokens+`}`)
-		response, err := client.RenewToken(t.Context(), c, "synthetic-old-refresh-token")
-		if err != nil {
-			t.Fatal(err)
-		}
-		assertVariables(t, c, map[string]any{"appToken": "synthetic-old-refresh-token"})
-		pair := response.RenewToken.Tokens
-		assertToken(t, pair.AccessOrWorkspaceAgnosticToken, "synthetic-access-token", "2030-01-02T03:04:05.123456789+02:30")
-		assertToken(t, pair.RefreshToken, "synthetic-refresh-token", "2030-02-02T03:04:05Z")
-	})
+	c := newMemoryClient(t, "GetAuthTokensFromLoginToken", `{"getAuthTokensFromLoginToken":`+tokens+`}`)
+	response, err := client.GetAuthTokensFromLoginToken(t.Context(), c, "synthetic-login-token", "https://twenty.example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertVariables(t, c, map[string]any{"loginToken": "synthetic-login-token", "origin": "https://twenty.example.invalid"})
+	tokensResponse := response.GetAuthTokensFromLoginToken.Tokens
+	assertToken(t, tokensResponse.AccessOrWorkspaceAgnosticToken, "synthetic-access-token", "2030-01-02T03:04:05.123456789+02:30")
 }
 
 const invitationsJSON = `[
@@ -710,7 +695,7 @@ func TestCurrentUserWorkspaceAndCompleteMembers(t *testing.T) {
 		"isEmailVerified":true,"disabled":false,"hasPassword":true,"onboardingStatus":"COMPLETED",
 		"currentWorkspace":`+workspaceJSON+`,
 		"currentUserWorkspace":{"id":"00000000-0000-4000-8000-000000000400","userId":"`+userID+`",
-			"permissionFlags":["ROLES","WORKSPACE_MEMBERS"],"objectPermissions":[`+objectPermissionJSON+`]},
+			"permissionFlags":["ROLES","WORKSPACE_MEMBERS"]},
 		"workspaceMember":`+bootstrap+`,"workspaceMembers":[`+bootstrap+`,`+recovery+`,`+other+`],
 		"availableWorkspaces":{
 			"availableWorkspacesForSignIn":[{"id":"`+workspaceID+`","displayName":null,"workspaceUrls":{"customUrl":null,"subdomainUrl":"https://synthetic.example.invalid"}}],
@@ -730,17 +715,17 @@ func TestCurrentUserWorkspaceAndCompleteMembers(t *testing.T) {
 	assertWorkspace(t, nullableValue(t, user.CurrentWorkspace))
 	userWorkspace := nullableValue(t, user.CurrentUserWorkspace)
 	if userWorkspace.Id != "00000000-0000-4000-8000-000000000400" || userWorkspace.UserId != userID ||
-		!reflect.DeepEqual(userWorkspace.PermissionFlags, []client.PermissionFlagType{client.PermissionFlagTypeRoles, client.PermissionFlagTypeWorkspaceMembers}) ||
-		len(userWorkspace.ObjectPermissions) != 1 {
+		!reflect.DeepEqual(userWorkspace.PermissionFlags, []client.PermissionFlagType{client.PermissionFlagTypeRoles, client.PermissionFlagTypeWorkspaceMembers}) {
 		t.Fatalf("current user workspace permissions missing: %#v", userWorkspace)
 	}
-	assertObjectPermission(t, userWorkspace.ObjectPermissions[0])
 	member := nullableValue(t, user.WorkspaceMember)
 	if member.Id != memberID || member.UserId != userID || nullableValue(t, member.UserWorkspaceId) != userWorkspace.Id ||
 		member.UserEmail != user.Email || member.Name.FirstName != "Test" || member.Name.LastName != "Bootstrap" || len(member.Roles) != 1 {
 		t.Fatalf("bootstrap member identity missing: %#v", member)
 	}
-	assertRoleDetails(t, member.Roles[0])
+	if member.Roles[0].Id != roleID {
+		t.Fatal("operator role ID missing")
+	}
 	if len(user.WorkspaceMembers) != 3 || !reflect.DeepEqual(user.WorkspaceMembers[0], member) {
 		t.Fatal("expected complete member list, including the current member")
 	}
@@ -757,7 +742,9 @@ func TestCurrentUserWorkspaceAndCompleteMembers(t *testing.T) {
 	if len(user.WorkspaceMembers[1].Roles) != 1 || len(user.WorkspaceMembers[2].Roles) != 0 {
 		t.Fatal("member role assignments missing")
 	}
-	assertRoleDetails(t, user.WorkspaceMembers[1].Roles[0])
+	if user.WorkspaceMembers[1].Roles[0].Id != roleID {
+		t.Fatal("recovery role ID missing")
+	}
 	if nullableValue(t, user.WorkspaceMembers[1].UserWorkspaceId) != "00000000-0000-4000-8000-000000000401" {
 		t.Fatal("recovery member's user workspace ID missing")
 	}

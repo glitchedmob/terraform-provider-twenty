@@ -1,6 +1,6 @@
 # Terraform provider for Twenty
 
-Manage Twenty roles and workspace memberships with Terraform. Requires **Twenty v2.46.0 or later**.
+Manage Twenty roles and workspace memberships with Terraform. Requires **Twenty v2.75.2 or later**.
 
 The provider is not yet published to the Terraform Registry. See [setup and authentication](docs/guides/authentication.md) to use a local build.
 
@@ -16,14 +16,16 @@ The provider uses Twenty's Metadata API. It does not manage workspaces, global u
 
 ## Development
 
-Use the Go version in `go.mod` and Terraform 1.14.7, as in CI. Tools run through `go tool`; no global installs are needed.
+Use the Go version in `go.mod`, Terraform 1.14.7 and OpenTofu 1.13.9, as in CI. Tools run through `go tool`; no global installs are needed.
 
 ```shell
 go mod download
 make generate fmt-check lint test build generate-docs validate-docs
 ```
 
-These checks need no Twenty credentials or running instance. `make testacc` additionally needs Docker Compose and creates its own disposable stack. Never run acceptance tests against a live deployment or commit credentials, Terraform state, or private member data.
+These checks need no Twenty credentials or running instance. `make testacc` requires Docker Compose and creates a disposable stack. Never run acceptance tests against a live deployment or commit credentials, Terraform state, or private member data.
+
+Set `TF_ACC_TERRAFORM_PATH` and `TF_ACC_TOFU_PATH` to the absolute paths of the pinned executables, not version-manager shims. Setting `TF_ACC_TOFU_PATH` enables the native OpenTofu lifecycle test. CI runs both CLIs. On macOS, use `TMPDIR=/tmp` to keep plugin socket paths short.
 
 `docs/` is generated. Edit `templates/`, `examples/`, or schema descriptions in `internal/provider/`, then run `make generate-docs validate-docs`. See [GraphQL generation](graphql/README.md) for schema provenance and client updates.
 

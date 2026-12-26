@@ -11,6 +11,14 @@ import (
 	"github.com/oapi-codegen/nullable"
 )
 
+// AssignedRole includes the GraphQL fields of Role requested by the fragment AssignedRole.
+type AssignedRole struct {
+	Id string `json:"id"`
+}
+
+// GetId returns AssignedRole.Id, and is useful for accessing the field via an interface.
+func (v *AssignedRole) GetId() string { return v.Id }
+
 // AvailableWorkspaceIdentity includes the GraphQL fields of AvailableWorkspace requested by the fragment AvailableWorkspaceIdentity.
 type AvailableWorkspaceIdentity struct {
 	Id            string                                  `json:"id"`
@@ -52,6 +60,8 @@ type CreateOneRoleResponse struct {
 func (v *CreateOneRoleResponse) GetCreateOneRole() RoleProperties { return v.CreateOneRole }
 
 type CreateRoleInput struct {
+	CanAccessAllAgentChatChannels nullable.Nullable[bool]   `json:"canAccessAllAgentChatChannels,omitempty"`
+	CanAccessAllInboxChannels     nullable.Nullable[bool]   `json:"canAccessAllInboxChannels,omitempty"`
 	CanAccessAllTools             nullable.Nullable[bool]   `json:"canAccessAllTools,omitempty"`
 	CanBeAssignedToAgents         nullable.Nullable[bool]   `json:"canBeAssignedToAgents,omitempty"`
 	CanBeAssignedToApiKeys        nullable.Nullable[bool]   `json:"canBeAssignedToApiKeys,omitempty"`
@@ -65,6 +75,16 @@ type CreateRoleInput struct {
 	Icon                          nullable.Nullable[string] `json:"icon,omitempty"`
 	Id                            nullable.Nullable[string] `json:"id,omitempty"`
 	Label                         string                    `json:"label"`
+}
+
+// GetCanAccessAllAgentChatChannels returns CreateRoleInput.CanAccessAllAgentChatChannels, and is useful for accessing the field via an interface.
+func (v *CreateRoleInput) GetCanAccessAllAgentChatChannels() nullable.Nullable[bool] {
+	return v.CanAccessAllAgentChatChannels
+}
+
+// GetCanAccessAllInboxChannels returns CreateRoleInput.CanAccessAllInboxChannels, and is useful for accessing the field via an interface.
+func (v *CreateRoleInput) GetCanAccessAllInboxChannels() nullable.Nullable[bool] {
+	return v.CanAccessAllInboxChannels
 }
 
 // GetCanAccessAllTools returns CreateRoleInput.CanAccessAllTools, and is useful for accessing the field via an interface.
@@ -206,10 +226,9 @@ func (v *CurrentUserCurrentUserAvailableWorkspaces) GetAvailableWorkspacesForSig
 
 // CurrentUserCurrentUserCurrentUserWorkspace includes the requested fields of the GraphQL type UserWorkspace.
 type CurrentUserCurrentUserCurrentUserWorkspace struct {
-	Id                string                    `json:"id"`
-	UserId            string                    `json:"userId"`
-	PermissionFlags   []PermissionFlagType      `json:"permissionFlags"`
-	ObjectPermissions []ObjectPermissionDetails `json:"objectPermissions"`
+	Id              string               `json:"id"`
+	UserId          string               `json:"userId"`
+	PermissionFlags []PermissionFlagType `json:"permissionFlags"`
 }
 
 // GetId returns CurrentUserCurrentUserCurrentUserWorkspace.Id, and is useful for accessing the field via an interface.
@@ -221,11 +240,6 @@ func (v *CurrentUserCurrentUserCurrentUserWorkspace) GetUserId() string { return
 // GetPermissionFlags returns CurrentUserCurrentUserCurrentUserWorkspace.PermissionFlags, and is useful for accessing the field via an interface.
 func (v *CurrentUserCurrentUserCurrentUserWorkspace) GetPermissionFlags() []PermissionFlagType {
 	return v.PermissionFlags
-}
-
-// GetObjectPermissions returns CurrentUserCurrentUserCurrentUserWorkspace.ObjectPermissions, and is useful for accessing the field via an interface.
-func (v *CurrentUserCurrentUserCurrentUserWorkspace) GetObjectPermissions() []ObjectPermissionDetails {
-	return v.ObjectPermissions
 }
 
 // CurrentUserResponse is returned by CurrentUser on success.
@@ -449,10 +463,11 @@ func (v *FieldPermissionDetails) GetCanUpdateFieldValue() nullable.Nullable[bool
 }
 
 type FieldPermissionInput struct {
-	CanReadFieldValue   nullable.Nullable[bool] `json:"canReadFieldValue,omitempty"`
-	CanUpdateFieldValue nullable.Nullable[bool] `json:"canUpdateFieldValue,omitempty"`
-	FieldMetadataId     string                  `json:"fieldMetadataId"`
-	ObjectMetadataId    string                  `json:"objectMetadataId"`
+	CanReadFieldValue                  nullable.Nullable[bool]   `json:"canReadFieldValue,omitempty"`
+	CanUpdateFieldValue                nullable.Nullable[bool]   `json:"canUpdateFieldValue,omitempty"`
+	FieldMetadataId                    string                    `json:"fieldMetadataId"`
+	ObjectMetadataId                   string                    `json:"objectMetadataId"`
+	RowLevelPermissionPredicateGroupId nullable.Nullable[string] `json:"rowLevelPermissionPredicateGroupId,omitempty"`
 }
 
 // GetCanReadFieldValue returns FieldPermissionInput.CanReadFieldValue, and is useful for accessing the field via an interface.
@@ -471,28 +486,9 @@ func (v *FieldPermissionInput) GetFieldMetadataId() string { return v.FieldMetad
 // GetObjectMetadataId returns FieldPermissionInput.ObjectMetadataId, and is useful for accessing the field via an interface.
 func (v *FieldPermissionInput) GetObjectMetadataId() string { return v.ObjectMetadataId }
 
-// FindManyApplicationsFindManyApplicationsApplication includes the requested fields of the GraphQL type Application.
-type FindManyApplicationsFindManyApplicationsApplication struct {
-	Id            string                    `json:"id"`
-	DefaultRoleId nullable.Nullable[string] `json:"defaultRoleId"`
-}
-
-// GetId returns FindManyApplicationsFindManyApplicationsApplication.Id, and is useful for accessing the field via an interface.
-func (v *FindManyApplicationsFindManyApplicationsApplication) GetId() string { return v.Id }
-
-// GetDefaultRoleId returns FindManyApplicationsFindManyApplicationsApplication.DefaultRoleId, and is useful for accessing the field via an interface.
-func (v *FindManyApplicationsFindManyApplicationsApplication) GetDefaultRoleId() nullable.Nullable[string] {
-	return v.DefaultRoleId
-}
-
-// FindManyApplicationsResponse is returned by FindManyApplications on success.
-type FindManyApplicationsResponse struct {
-	FindManyApplications []FindManyApplicationsFindManyApplicationsApplication `json:"findManyApplications"`
-}
-
-// GetFindManyApplications returns FindManyApplicationsResponse.FindManyApplications, and is useful for accessing the field via an interface.
-func (v *FindManyApplicationsResponse) GetFindManyApplications() []FindManyApplicationsFindManyApplicationsApplication {
-	return v.FindManyApplications
+// GetRowLevelPermissionPredicateGroupId returns FieldPermissionInput.RowLevelPermissionPredicateGroupId, and is useful for accessing the field via an interface.
+func (v *FieldPermissionInput) GetRowLevelPermissionPredicateGroupId() nullable.Nullable[string] {
+	return v.RowLevelPermissionPredicateGroupId
 }
 
 // FindWorkspaceInvitationsResponse is returned by FindWorkspaceInvitations on success.
@@ -517,64 +513,12 @@ func (v *GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokens) GetTo
 
 // GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair includes the requested fields of the GraphQL type AuthTokenPair.
 type GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair struct {
-	TokenPair `json:"-"`
+	AccessOrWorkspaceAgnosticToken Token `json:"accessOrWorkspaceAgnosticToken"`
 }
 
 // GetAccessOrWorkspaceAgnosticToken returns GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair.AccessOrWorkspaceAgnosticToken, and is useful for accessing the field via an interface.
 func (v *GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair) GetAccessOrWorkspaceAgnosticToken() Token {
-	return v.TokenPair.AccessOrWorkspaceAgnosticToken
-}
-
-// GetRefreshToken returns GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair.RefreshToken, and is useful for accessing the field via an interface.
-func (v *GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair) GetRefreshToken() Token {
-	return v.TokenPair.RefreshToken
-}
-
-func (v *GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.TokenPair)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalGetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair struct {
-	AccessOrWorkspaceAgnosticToken Token `json:"accessOrWorkspaceAgnosticToken"`
-
-	RefreshToken Token `json:"refreshToken"`
-}
-
-func (v *GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *GetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair) __premarshalJSON() (*__premarshalGetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair, error) {
-	var retval __premarshalGetAuthTokensFromLoginTokenGetAuthTokensFromLoginTokenAuthTokensTokensAuthTokenPair
-
-	retval.AccessOrWorkspaceAgnosticToken = v.TokenPair.AccessOrWorkspaceAgnosticToken
-	retval.RefreshToken = v.TokenPair.RefreshToken
-	return &retval, nil
+	return v.AccessOrWorkspaceAgnosticToken
 }
 
 // GetAuthTokensFromLoginTokenResponse is returned by GetAuthTokensFromLoginToken on success.
@@ -872,6 +816,11 @@ func (v *GetRolesGetRolesRole) GetCanAccessAllTools() bool {
 	return v.RoleDetails.RoleProperties.CanAccessAllTools
 }
 
+// GetCanAccessAllInboxChannels returns GetRolesGetRolesRole.CanAccessAllInboxChannels, and is useful for accessing the field via an interface.
+func (v *GetRolesGetRolesRole) GetCanAccessAllInboxChannels() bool {
+	return v.RoleDetails.RoleProperties.CanAccessAllInboxChannels
+}
+
 // GetCanReadAllObjectRecords returns GetRolesGetRolesRole.CanReadAllObjectRecords, and is useful for accessing the field via an interface.
 func (v *GetRolesGetRolesRole) GetCanReadAllObjectRecords() bool {
 	return v.RoleDetails.RoleProperties.CanReadAllObjectRecords
@@ -956,6 +905,8 @@ type __premarshalGetRolesGetRolesRole struct {
 
 	CanAccessAllTools bool `json:"canAccessAllTools"`
 
+	CanAccessAllInboxChannels bool `json:"canAccessAllInboxChannels"`
+
 	CanReadAllObjectRecords bool `json:"canReadAllObjectRecords"`
 
 	CanUpdateAllObjectRecords bool `json:"canUpdateAllObjectRecords"`
@@ -995,6 +946,7 @@ func (v *GetRolesGetRolesRole) __premarshalJSON() (*__premarshalGetRolesGetRoles
 	retval.CanBeAssignedToApiKeys = v.RoleDetails.RoleProperties.CanBeAssignedToApiKeys
 	retval.CanUpdateAllSettings = v.RoleDetails.RoleProperties.CanUpdateAllSettings
 	retval.CanAccessAllTools = v.RoleDetails.RoleProperties.CanAccessAllTools
+	retval.CanAccessAllInboxChannels = v.RoleDetails.RoleProperties.CanAccessAllInboxChannels
 	retval.CanReadAllObjectRecords = v.RoleDetails.RoleProperties.CanReadAllObjectRecords
 	retval.CanUpdateAllObjectRecords = v.RoleDetails.RoleProperties.CanUpdateAllObjectRecords
 	retval.CanSoftDeleteAllObjectRecords = v.RoleDetails.RoleProperties.CanSoftDeleteAllObjectRecords
@@ -1125,7 +1077,7 @@ type MemberIdentity struct {
 	UserWorkspaceId nullable.Nullable[string]  `json:"userWorkspaceId"`
 	UserEmail       string                     `json:"userEmail"`
 	Name            MemberIdentityNameFullName `json:"name"`
-	Roles           []RoleDetails              `json:"roles"`
+	Roles           []AssignedRole             `json:"roles"`
 }
 
 // GetId returns MemberIdentity.Id, and is useful for accessing the field via an interface.
@@ -1144,7 +1096,7 @@ func (v *MemberIdentity) GetUserEmail() string { return v.UserEmail }
 func (v *MemberIdentity) GetName() MemberIdentityNameFullName { return v.Name }
 
 // GetRoles returns MemberIdentity.Roles, and is useful for accessing the field via an interface.
-func (v *MemberIdentity) GetRoles() []RoleDetails { return v.Roles }
+func (v *MemberIdentity) GetRoles() []AssignedRole { return v.Roles }
 
 // MemberIdentityNameFullName includes the requested fields of the GraphQL type FullName.
 type MemberIdentityNameFullName struct {
@@ -1471,7 +1423,6 @@ func (v *ObjectPermissionInput) GetObjectMetadataId() string { return v.ObjectMe
 type OnboardingStatus string
 
 const (
-	OnboardingStatusBookCall            OnboardingStatus = "BOOK_CALL"
 	OnboardingStatusCompleted           OnboardingStatus = "COMPLETED"
 	OnboardingStatusInviteTeam          OnboardingStatus = "INVITE_TEAM"
 	OnboardingStatusPlanRequired        OnboardingStatus = "PLAN_REQUIRED"
@@ -1481,7 +1432,6 @@ const (
 )
 
 var AllOnboardingStatus = []OnboardingStatus{
-	OnboardingStatusBookCall,
 	OnboardingStatusCompleted,
 	OnboardingStatusInviteTeam,
 	OnboardingStatusPlanRequired,
@@ -1526,6 +1476,7 @@ const (
 	PermissionFlagTypeLayouts                 PermissionFlagType = "LAYOUTS"
 	PermissionFlagTypeMarketplaceApps         PermissionFlagType = "MARKETPLACE_APPS"
 	PermissionFlagTypeProfileInformation      PermissionFlagType = "PROFILE_INFORMATION"
+	PermissionFlagTypeReadPrivateChannels     PermissionFlagType = "READ_PRIVATE_CHANNELS"
 	PermissionFlagTypeRoles                   PermissionFlagType = "ROLES"
 	PermissionFlagTypeSecurity                PermissionFlagType = "SECURITY"
 	PermissionFlagTypeSendEmailTool           PermissionFlagType = "SEND_EMAIL_TOOL"
@@ -1555,6 +1506,7 @@ var AllPermissionFlagType = []PermissionFlagType{
 	PermissionFlagTypeLayouts,
 	PermissionFlagTypeMarketplaceApps,
 	PermissionFlagTypeProfileInformation,
+	PermissionFlagTypeReadPrivateChannels,
 	PermissionFlagTypeRoles,
 	PermissionFlagTypeSecurity,
 	PermissionFlagTypeSendEmailTool,
@@ -1656,85 +1608,63 @@ func (v *PermissionPredicateGroup) GetRoleId() string { return v.RoleId }
 // GetObjectMetadataId returns PermissionPredicateGroup.ObjectMetadataId, and is useful for accessing the field via an interface.
 func (v *PermissionPredicateGroup) GetObjectMetadataId() string { return v.ObjectMetadataId }
 
-// RenewTokenRenewTokenAuthTokens includes the requested fields of the GraphQL type AuthTokens.
-type RenewTokenRenewTokenAuthTokens struct {
-	Tokens RenewTokenRenewTokenAuthTokensTokensAuthTokenPair `json:"tokens"`
+// RoleDeletionReferencesFindManyApplicationsApplication includes the requested fields of the GraphQL type Application.
+type RoleDeletionReferencesFindManyApplicationsApplication struct {
+	Id              string                    `json:"id"`
+	RequestedRoleId nullable.Nullable[string] `json:"requestedRoleId"`
+	GrantRoleId     nullable.Nullable[string] `json:"grantRoleId"`
 }
 
-// GetTokens returns RenewTokenRenewTokenAuthTokens.Tokens, and is useful for accessing the field via an interface.
-func (v *RenewTokenRenewTokenAuthTokens) GetTokens() RenewTokenRenewTokenAuthTokensTokensAuthTokenPair {
-	return v.Tokens
+// GetId returns RoleDeletionReferencesFindManyApplicationsApplication.Id, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesFindManyApplicationsApplication) GetId() string { return v.Id }
+
+// GetRequestedRoleId returns RoleDeletionReferencesFindManyApplicationsApplication.RequestedRoleId, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesFindManyApplicationsApplication) GetRequestedRoleId() nullable.Nullable[string] {
+	return v.RequestedRoleId
 }
 
-// RenewTokenRenewTokenAuthTokensTokensAuthTokenPair includes the requested fields of the GraphQL type AuthTokenPair.
-type RenewTokenRenewTokenAuthTokensTokensAuthTokenPair struct {
-	TokenPair `json:"-"`
+// GetGrantRoleId returns RoleDeletionReferencesFindManyApplicationsApplication.GrantRoleId, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesFindManyApplicationsApplication) GetGrantRoleId() nullable.Nullable[string] {
+	return v.GrantRoleId
 }
 
-// GetAccessOrWorkspaceAgnosticToken returns RenewTokenRenewTokenAuthTokensTokensAuthTokenPair.AccessOrWorkspaceAgnosticToken, and is useful for accessing the field via an interface.
-func (v *RenewTokenRenewTokenAuthTokensTokensAuthTokenPair) GetAccessOrWorkspaceAgnosticToken() Token {
-	return v.TokenPair.AccessOrWorkspaceAgnosticToken
+// RoleDeletionReferencesResponse is returned by RoleDeletionReferences on success.
+type RoleDeletionReferencesResponse struct {
+	FindManyApplications []RoleDeletionReferencesFindManyApplicationsApplication `json:"findManyApplications"`
+	Webhooks             []RoleDeletionReferencesWebhooksWebhook                 `json:"webhooks"`
 }
 
-// GetRefreshToken returns RenewTokenRenewTokenAuthTokensTokensAuthTokenPair.RefreshToken, and is useful for accessing the field via an interface.
-func (v *RenewTokenRenewTokenAuthTokensTokensAuthTokenPair) GetRefreshToken() Token {
-	return v.TokenPair.RefreshToken
+// GetFindManyApplications returns RoleDeletionReferencesResponse.FindManyApplications, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesResponse) GetFindManyApplications() []RoleDeletionReferencesFindManyApplicationsApplication {
+	return v.FindManyApplications
 }
 
-func (v *RenewTokenRenewTokenAuthTokensTokensAuthTokenPair) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*RenewTokenRenewTokenAuthTokensTokensAuthTokenPair
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.RenewTokenRenewTokenAuthTokensTokensAuthTokenPair = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.TokenPair)
-	if err != nil {
-		return err
-	}
-	return nil
+// GetWebhooks returns RoleDeletionReferencesResponse.Webhooks, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesResponse) GetWebhooks() []RoleDeletionReferencesWebhooksWebhook {
+	return v.Webhooks
 }
 
-type __premarshalRenewTokenRenewTokenAuthTokensTokensAuthTokenPair struct {
-	AccessOrWorkspaceAgnosticToken Token `json:"accessOrWorkspaceAgnosticToken"`
-
-	RefreshToken Token `json:"refreshToken"`
+// RoleDeletionReferencesWebhooksWebhook includes the requested fields of the GraphQL type Webhook.
+type RoleDeletionReferencesWebhooksWebhook struct {
+	Id   string                                                       `json:"id"`
+	Role nullable.Nullable[RoleDeletionReferencesWebhooksWebhookRole] `json:"role"`
 }
 
-func (v *RenewTokenRenewTokenAuthTokensTokensAuthTokenPair) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
+// GetId returns RoleDeletionReferencesWebhooksWebhook.Id, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesWebhooksWebhook) GetId() string { return v.Id }
+
+// GetRole returns RoleDeletionReferencesWebhooksWebhook.Role, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesWebhooksWebhook) GetRole() nullable.Nullable[RoleDeletionReferencesWebhooksWebhookRole] {
+	return v.Role
 }
 
-func (v *RenewTokenRenewTokenAuthTokensTokensAuthTokenPair) __premarshalJSON() (*__premarshalRenewTokenRenewTokenAuthTokensTokensAuthTokenPair, error) {
-	var retval __premarshalRenewTokenRenewTokenAuthTokensTokensAuthTokenPair
-
-	retval.AccessOrWorkspaceAgnosticToken = v.TokenPair.AccessOrWorkspaceAgnosticToken
-	retval.RefreshToken = v.TokenPair.RefreshToken
-	return &retval, nil
+// RoleDeletionReferencesWebhooksWebhookRole includes the requested fields of the GraphQL type Role.
+type RoleDeletionReferencesWebhooksWebhookRole struct {
+	Id string `json:"id"`
 }
 
-// RenewTokenResponse is returned by RenewToken on success.
-type RenewTokenResponse struct {
-	RenewToken RenewTokenRenewTokenAuthTokens `json:"renewToken"`
-}
-
-// GetRenewToken returns RenewTokenResponse.RenewToken, and is useful for accessing the field via an interface.
-func (v *RenewTokenResponse) GetRenewToken() RenewTokenRenewTokenAuthTokens { return v.RenewToken }
+// GetId returns RoleDeletionReferencesWebhooksWebhookRole.Id, and is useful for accessing the field via an interface.
+func (v *RoleDeletionReferencesWebhooksWebhookRole) GetId() string { return v.Id }
 
 // RoleDetails includes the GraphQL fields of Role requested by the fragment RoleDetails.
 type RoleDetails struct {
@@ -1801,6 +1731,11 @@ func (v *RoleDetails) GetCanUpdateAllSettings() bool { return v.RoleProperties.C
 
 // GetCanAccessAllTools returns RoleDetails.CanAccessAllTools, and is useful for accessing the field via an interface.
 func (v *RoleDetails) GetCanAccessAllTools() bool { return v.RoleProperties.CanAccessAllTools }
+
+// GetCanAccessAllInboxChannels returns RoleDetails.CanAccessAllInboxChannels, and is useful for accessing the field via an interface.
+func (v *RoleDetails) GetCanAccessAllInboxChannels() bool {
+	return v.RoleProperties.CanAccessAllInboxChannels
+}
 
 // GetCanReadAllObjectRecords returns RoleDetails.CanReadAllObjectRecords, and is useful for accessing the field via an interface.
 func (v *RoleDetails) GetCanReadAllObjectRecords() bool {
@@ -1880,6 +1815,8 @@ type __premarshalRoleDetails struct {
 
 	CanAccessAllTools bool `json:"canAccessAllTools"`
 
+	CanAccessAllInboxChannels bool `json:"canAccessAllInboxChannels"`
+
 	CanReadAllObjectRecords bool `json:"canReadAllObjectRecords"`
 
 	CanUpdateAllObjectRecords bool `json:"canUpdateAllObjectRecords"`
@@ -1916,6 +1853,7 @@ func (v *RoleDetails) __premarshalJSON() (*__premarshalRoleDetails, error) {
 	retval.CanBeAssignedToApiKeys = v.RoleProperties.CanBeAssignedToApiKeys
 	retval.CanUpdateAllSettings = v.RoleProperties.CanUpdateAllSettings
 	retval.CanAccessAllTools = v.RoleProperties.CanAccessAllTools
+	retval.CanAccessAllInboxChannels = v.RoleProperties.CanAccessAllInboxChannels
 	retval.CanReadAllObjectRecords = v.RoleProperties.CanReadAllObjectRecords
 	retval.CanUpdateAllObjectRecords = v.RoleProperties.CanUpdateAllObjectRecords
 	retval.CanSoftDeleteAllObjectRecords = v.RoleProperties.CanSoftDeleteAllObjectRecords
@@ -2164,6 +2102,7 @@ type RoleProperties struct {
 	CanBeAssignedToApiKeys        bool                      `json:"canBeAssignedToApiKeys"`
 	CanUpdateAllSettings          bool                      `json:"canUpdateAllSettings"`
 	CanAccessAllTools             bool                      `json:"canAccessAllTools"`
+	CanAccessAllInboxChannels     bool                      `json:"canAccessAllInboxChannels"`
 	CanReadAllObjectRecords       bool                      `json:"canReadAllObjectRecords"`
 	CanUpdateAllObjectRecords     bool                      `json:"canUpdateAllObjectRecords"`
 	CanSoftDeleteAllObjectRecords bool                      `json:"canSoftDeleteAllObjectRecords"`
@@ -2205,6 +2144,9 @@ func (v *RoleProperties) GetCanUpdateAllSettings() bool { return v.CanUpdateAllS
 // GetCanAccessAllTools returns RoleProperties.CanAccessAllTools, and is useful for accessing the field via an interface.
 func (v *RoleProperties) GetCanAccessAllTools() bool { return v.CanAccessAllTools }
 
+// GetCanAccessAllInboxChannels returns RoleProperties.CanAccessAllInboxChannels, and is useful for accessing the field via an interface.
+func (v *RoleProperties) GetCanAccessAllInboxChannels() bool { return v.CanAccessAllInboxChannels }
+
 // GetCanReadAllObjectRecords returns RoleProperties.CanReadAllObjectRecords, and is useful for accessing the field via an interface.
 func (v *RoleProperties) GetCanReadAllObjectRecords() bool { return v.CanReadAllObjectRecords }
 
@@ -2240,6 +2182,7 @@ const (
 	RowLevelPermissionPredicateOperandIs                 RowLevelPermissionPredicateOperand = "IS"
 	RowLevelPermissionPredicateOperandIsAfter            RowLevelPermissionPredicateOperand = "IS_AFTER"
 	RowLevelPermissionPredicateOperandIsBefore           RowLevelPermissionPredicateOperand = "IS_BEFORE"
+	RowLevelPermissionPredicateOperandIsBetween          RowLevelPermissionPredicateOperand = "IS_BETWEEN"
 	RowLevelPermissionPredicateOperandIsEmpty            RowLevelPermissionPredicateOperand = "IS_EMPTY"
 	RowLevelPermissionPredicateOperandIsInFuture         RowLevelPermissionPredicateOperand = "IS_IN_FUTURE"
 	RowLevelPermissionPredicateOperandIsInPast           RowLevelPermissionPredicateOperand = "IS_IN_PAST"
@@ -2259,6 +2202,7 @@ var AllRowLevelPermissionPredicateOperand = []RowLevelPermissionPredicateOperand
 	RowLevelPermissionPredicateOperandIs,
 	RowLevelPermissionPredicateOperandIsAfter,
 	RowLevelPermissionPredicateOperandIsBefore,
+	RowLevelPermissionPredicateOperandIsBetween,
 	RowLevelPermissionPredicateOperandIsEmpty,
 	RowLevelPermissionPredicateOperandIsInFuture,
 	RowLevelPermissionPredicateOperandIsInPast,
@@ -2324,20 +2268,6 @@ func (v *Token) GetToken() string { return v.Token }
 // GetExpiresAt returns Token.ExpiresAt, and is useful for accessing the field via an interface.
 func (v *Token) GetExpiresAt() time.Time { return v.ExpiresAt }
 
-// TokenPair includes the GraphQL fields of AuthTokenPair requested by the fragment TokenPair.
-type TokenPair struct {
-	AccessOrWorkspaceAgnosticToken Token `json:"accessOrWorkspaceAgnosticToken"`
-	RefreshToken                   Token `json:"refreshToken"`
-}
-
-// GetAccessOrWorkspaceAgnosticToken returns TokenPair.AccessOrWorkspaceAgnosticToken, and is useful for accessing the field via an interface.
-func (v *TokenPair) GetAccessOrWorkspaceAgnosticToken() Token {
-	return v.AccessOrWorkspaceAgnosticToken
-}
-
-// GetRefreshToken returns TokenPair.RefreshToken, and is useful for accessing the field via an interface.
-func (v *TokenPair) GetRefreshToken() Token { return v.RefreshToken }
-
 // UpdateOneRoleResponse is returned by UpdateOneRole on success.
 type UpdateOneRoleResponse struct {
 	UpdateOneRole RoleProperties `json:"updateOneRole"`
@@ -2359,6 +2289,8 @@ func (v *UpdateRoleInput) GetId() string { return v.Id }
 func (v *UpdateRoleInput) GetUpdate() UpdateRolePayload { return v.Update }
 
 type UpdateRolePayload struct {
+	CanAccessAllAgentChatChannels nullable.Nullable[bool]   `json:"canAccessAllAgentChatChannels,omitempty"`
+	CanAccessAllInboxChannels     nullable.Nullable[bool]   `json:"canAccessAllInboxChannels,omitempty"`
 	CanAccessAllTools             nullable.Nullable[bool]   `json:"canAccessAllTools,omitempty"`
 	CanBeAssignedToAgents         nullable.Nullable[bool]   `json:"canBeAssignedToAgents,omitempty"`
 	CanBeAssignedToApiKeys        nullable.Nullable[bool]   `json:"canBeAssignedToApiKeys,omitempty"`
@@ -2371,6 +2303,16 @@ type UpdateRolePayload struct {
 	Description                   nullable.Nullable[string] `json:"description,omitempty"`
 	Icon                          nullable.Nullable[string] `json:"icon,omitempty"`
 	Label                         nullable.Nullable[string] `json:"label,omitempty"`
+}
+
+// GetCanAccessAllAgentChatChannels returns UpdateRolePayload.CanAccessAllAgentChatChannels, and is useful for accessing the field via an interface.
+func (v *UpdateRolePayload) GetCanAccessAllAgentChatChannels() nullable.Nullable[bool] {
+	return v.CanAccessAllAgentChatChannels
+}
+
+// GetCanAccessAllInboxChannels returns UpdateRolePayload.CanAccessAllInboxChannels, and is useful for accessing the field via an interface.
+func (v *UpdateRolePayload) GetCanAccessAllInboxChannels() nullable.Nullable[bool] {
+	return v.CanAccessAllInboxChannels
 }
 
 // GetCanAccessAllTools returns UpdateRolePayload.CanAccessAllTools, and is useful for accessing the field via an interface.
@@ -2568,6 +2510,7 @@ const (
 	WorkspaceActivationStatusInactive        WorkspaceActivationStatus = "INACTIVE"
 	WorkspaceActivationStatusOngoingCreation WorkspaceActivationStatus = "ONGOING_CREATION"
 	WorkspaceActivationStatusPendingCreation WorkspaceActivationStatus = "PENDING_CREATION"
+	WorkspaceActivationStatusPreCreated      WorkspaceActivationStatus = "PRE_CREATED"
 	WorkspaceActivationStatusSuspended       WorkspaceActivationStatus = "SUSPENDED"
 )
 
@@ -2577,6 +2520,7 @@ var AllWorkspaceActivationStatus = []WorkspaceActivationStatus{
 	WorkspaceActivationStatusInactive,
 	WorkspaceActivationStatusOngoingCreation,
 	WorkspaceActivationStatusPendingCreation,
+	WorkspaceActivationStatusPreCreated,
 	WorkspaceActivationStatusSuspended,
 }
 
@@ -2726,14 +2670,6 @@ type __GetPublicWorkspaceDataByIdInput struct {
 // GetId returns __GetPublicWorkspaceDataByIdInput.Id, and is useful for accessing the field via an interface.
 func (v *__GetPublicWorkspaceDataByIdInput) GetId() string { return v.Id }
 
-// __RenewTokenInput is used internally by genqlient
-type __RenewTokenInput struct {
-	AppToken string `json:"appToken"`
-}
-
-// GetAppToken returns __RenewTokenInput.AppToken, and is useful for accessing the field via an interface.
-func (v *__RenewTokenInput) GetAppToken() string { return v.AppToken }
-
 // __SendInvitationsInput is used internally by genqlient
 type __SendInvitationsInput struct {
 	Emails []string                  `json:"emails"`
@@ -2809,6 +2745,7 @@ fragment RoleProperties on Role {
 	canBeAssignedToApiKeys
 	canUpdateAllSettings
 	canAccessAllTools
+	canAccessAllInboxChannels
 	canReadAllObjectRecords
 	canUpdateAllObjectRecords
 	canSoftDeleteAllObjectRecords
@@ -2861,9 +2798,6 @@ query CurrentUser {
 			id
 			userId
 			permissionFlags
-			objectPermissions {
-				... ObjectPermissionDetails
-			}
 		}
 		workspaceMember {
 			... MemberIdentity
@@ -2896,20 +2830,6 @@ fragment WorkspaceIdentity on Workspace {
 		... RoleProperties
 	}
 }
-fragment ObjectPermissionDetails on ObjectPermission {
-	objectMetadataId
-	canReadObjectRecords
-	canUpdateObjectRecords
-	canSoftDeleteObjectRecords
-	canDestroyObjectRecords
-	restrictedFields
-	rowLevelPermissionPredicates {
-		... PermissionPredicate
-	}
-	rowLevelPermissionPredicateGroups {
-		... PermissionPredicateGroup
-	}
-}
 fragment MemberIdentity on WorkspaceMember {
 	id
 	userId
@@ -2920,7 +2840,7 @@ fragment MemberIdentity on WorkspaceMember {
 		lastName
 	}
 	roles {
-		... RoleDetails
+		... AssignedRole
 	}
 }
 fragment AvailableWorkspaceIdentity on AvailableWorkspace {
@@ -2943,62 +2863,14 @@ fragment RoleProperties on Role {
 	canBeAssignedToApiKeys
 	canUpdateAllSettings
 	canAccessAllTools
+	canAccessAllInboxChannels
 	canReadAllObjectRecords
 	canUpdateAllObjectRecords
 	canSoftDeleteAllObjectRecords
 	canDestroyAllObjectRecords
 }
-fragment PermissionPredicate on RowLevelPermissionPredicate {
+fragment AssignedRole on Role {
 	id
-	fieldMetadataId
-	objectMetadataId
-	operand
-	subFieldName
-	workspaceMemberFieldMetadataId
-	workspaceMemberSubFieldName
-	rowLevelPermissionPredicateGroupId
-	positionInRowLevelPermissionPredicateGroup
-	roleId
-	value
-}
-fragment PermissionPredicateGroup on RowLevelPermissionPredicateGroup {
-	id
-	parentRowLevelPermissionPredicateGroupId
-	logicalOperator
-	positionInRowLevelPermissionPredicateGroup
-	roleId
-	objectMetadataId
-}
-fragment RoleDetails on Role {
-	... RoleProperties
-	permissionFlags {
-		... PermissionFlag
-	}
-	objectPermissions {
-		... ObjectPermissionDetails
-	}
-	fieldPermissions {
-		... FieldPermissionDetails
-	}
-	rowLevelPermissionPredicates {
-		... PermissionPredicate
-	}
-	rowLevelPermissionPredicateGroups {
-		... PermissionPredicateGroup
-	}
-}
-fragment PermissionFlag on RolePermissionFlag {
-	id
-	roleId
-	flag
-}
-fragment FieldPermissionDetails on FieldPermission {
-	id
-	objectMetadataId
-	fieldMetadataId
-	roleId
-	canReadFieldValue
-	canUpdateFieldValue
 }
 `
 
@@ -3059,6 +2931,7 @@ fragment RoleProperties on Role {
 	canBeAssignedToApiKeys
 	canUpdateAllSettings
 	canAccessAllTools
+	canAccessAllInboxChannels
 	canReadAllObjectRecords
 	canUpdateAllObjectRecords
 	canSoftDeleteAllObjectRecords
@@ -3190,39 +3063,6 @@ func DeleteWorkspaceInvitation(
 	return data_, err_
 }
 
-// The query executed by FindManyApplications.
-const FindManyApplications_Operation = `
-query FindManyApplications {
-	findManyApplications {
-		id
-		defaultRoleId
-	}
-}
-`
-
-// Application defaults are not exposed through Role's assignment relations.
-// Deletion must check these separately before calling the rebinding mutation.
-func FindManyApplications(
-	ctx_ context.Context,
-	client_ graphql.Client,
-) (data_ *FindManyApplicationsResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "FindManyApplications",
-		Query:  FindManyApplications_Operation,
-	}
-
-	data_ = &FindManyApplicationsResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
 // The query executed by FindWorkspaceInvitations.
 const FindWorkspaceInvitations_Operation = `
 query FindWorkspaceInvitations {
@@ -3264,16 +3104,10 @@ const GetAuthTokensFromLoginToken_Operation = `
 mutation GetAuthTokensFromLoginToken ($loginToken: String!, $origin: String!) {
 	getAuthTokensFromLoginToken(loginToken: $loginToken, origin: $origin) {
 		tokens {
-			... TokenPair
+			accessOrWorkspaceAgnosticToken {
+				... Token
+			}
 		}
-	}
-}
-fragment TokenPair on AuthTokenPair {
-	accessOrWorkspaceAgnosticToken {
-		... Token
-	}
-	refreshToken {
-		... Token
 	}
 }
 fragment Token on AuthToken {
@@ -3508,6 +3342,7 @@ fragment RoleProperties on Role {
 	canBeAssignedToApiKeys
 	canUpdateAllSettings
 	canAccessAllTools
+	canAccessAllInboxChannels
 	canReadAllObjectRecords
 	canUpdateAllObjectRecords
 	canSoftDeleteAllObjectRecords
@@ -3584,44 +3419,34 @@ func GetRoles(
 	return data_, err_
 }
 
-// The mutation executed by RenewToken.
-const RenewToken_Operation = `
-mutation RenewToken ($appToken: String!) {
-	renewToken(appToken: $appToken) {
-		tokens {
-			... TokenPair
+// The query executed by RoleDeletionReferences.
+const RoleDeletionReferences_Operation = `
+query RoleDeletionReferences {
+	findManyApplications {
+		id
+		requestedRoleId
+		grantRoleId
+	}
+	webhooks {
+		id
+		role {
+			id
 		}
 	}
 }
-fragment TokenPair on AuthTokenPair {
-	accessOrWorkspaceAgnosticToken {
-		... Token
-	}
-	refreshToken {
-		... Token
-	}
-}
-fragment Token on AuthToken {
-	token
-	expiresAt
-}
 `
 
-// appToken is the rotating refresh token, not the access token.
-func RenewToken(
+// These references are not returned by Role. Deleting a role can reassign webhooks.
+func RoleDeletionReferences(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	appToken string,
-) (data_ *RenewTokenResponse, err_ error) {
+) (data_ *RoleDeletionReferencesResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "RenewToken",
-		Query:  RenewToken_Operation,
-		Variables: &__RenewTokenInput{
-			AppToken: appToken,
-		},
+		OpName: "RoleDeletionReferences",
+		Query:  RoleDeletionReferences_Operation,
 	}
 
-	data_ = &RenewTokenResponse{}
+	data_ = &RoleDeletionReferencesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -3698,6 +3523,7 @@ fragment RoleProperties on Role {
 	canBeAssignedToApiKeys
 	canUpdateAllSettings
 	canAccessAllTools
+	canAccessAllInboxChannels
 	canReadAllObjectRecords
 	canUpdateAllObjectRecords
 	canSoftDeleteAllObjectRecords
@@ -3759,6 +3585,7 @@ fragment RoleProperties on Role {
 	canBeAssignedToApiKeys
 	canUpdateAllSettings
 	canAccessAllTools
+	canAccessAllInboxChannels
 	canReadAllObjectRecords
 	canUpdateAllObjectRecords
 	canSoftDeleteAllObjectRecords

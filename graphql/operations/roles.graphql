@@ -10,6 +10,7 @@ fragment RoleProperties on Role {
   canBeAssignedToApiKeys
   canUpdateAllSettings
   canAccessAllTools
+  canAccessAllInboxChannels
   canReadAllObjectRecords
   canUpdateAllObjectRecords
   canSoftDeleteAllObjectRecords
@@ -98,12 +99,16 @@ query GetRoles {
   }
 }
 
-# Application defaults are not exposed through Role's assignment relations.
-# Deletion must check these separately before calling the rebinding mutation.
-query FindManyApplications {
+# These references are not returned by Role. Deleting a role can reassign webhooks.
+query RoleDeletionReferences {
   findManyApplications {
     id
-    defaultRoleId
+    requestedRoleId
+    grantRoleId
+  }
+  webhooks {
+    id
+    role { id }
   }
 }
 
@@ -112,6 +117,8 @@ query FindManyApplications {
 # @genqlient(for: "CreateRoleInput.description", omitempty: true)
 # @genqlient(for: "CreateRoleInput.icon", omitempty: true)
 # @genqlient(for: "CreateRoleInput.canUpdateAllSettings", omitempty: true)
+# @genqlient(for: "CreateRoleInput.canAccessAllAgentChatChannels", omitempty: true)
+# @genqlient(for: "CreateRoleInput.canAccessAllInboxChannels", omitempty: true)
 # @genqlient(for: "CreateRoleInput.canAccessAllTools", omitempty: true)
 # @genqlient(for: "CreateRoleInput.canReadAllObjectRecords", omitempty: true)
 # @genqlient(for: "CreateRoleInput.canUpdateAllObjectRecords", omitempty: true)
@@ -133,6 +140,8 @@ mutation CreateOneRole(
 # @genqlient(for: "UpdateRolePayload.description", omitempty: true)
 # @genqlient(for: "UpdateRolePayload.icon", omitempty: true)
 # @genqlient(for: "UpdateRolePayload.canUpdateAllSettings", omitempty: true)
+# @genqlient(for: "UpdateRolePayload.canAccessAllAgentChatChannels", omitempty: true)
+# @genqlient(for: "UpdateRolePayload.canAccessAllInboxChannels", omitempty: true)
 # @genqlient(for: "UpdateRolePayload.canAccessAllTools", omitempty: true)
 # @genqlient(for: "UpdateRolePayload.canReadAllObjectRecords", omitempty: true)
 # @genqlient(for: "UpdateRolePayload.canUpdateAllObjectRecords", omitempty: true)
@@ -176,6 +185,7 @@ mutation UpsertObjectPermissions(
 }
 
 # @genqlient(for: "FieldPermissionInput.canReadFieldValue", omitempty: true)
+# @genqlient(for: "FieldPermissionInput.rowLevelPermissionPredicateGroupId", omitempty: true)
 # @genqlient(for: "FieldPermissionInput.canUpdateFieldValue", omitempty: true)
 mutation UpsertFieldPermissions(
   $input: UpsertFieldPermissionsInput!

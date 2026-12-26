@@ -25,12 +25,13 @@ import (
 	"github.com/glitchedmob/terraform-provider-twenty/internal/acceptance"
 	"github.com/glitchedmob/terraform-provider-twenty/internal/client"
 	"github.com/google/uuid"
+	"github.com/oapi-codegen/nullable"
 )
 
 // The minimum supported server must remove an accepted member and its role in
 // one destroy, without cache maintenance, reassignment, or retries. A local
 // binary/dev override lets us count mutations and check final state explicitly.
-func testAccCombinedTeardown(t *testing.T, fixture *acceptance.Fixture) {
+func testAccCombinedTeardown(t *testing.T, fixture *acceptance.Fixture, engine string) {
 	admins := protectedAdminIdentities(t, fixture)
 	endpoint, err := url.Parse(fixture.Stack.Endpoint)
 	if err != nil {
@@ -70,21 +71,21 @@ func testAccCombinedTeardown(t *testing.T, fixture *acceptance.Fixture) {
 	}))
 	defer server.Close()
 	count := func(op string) int { lock.Lock(); defer lock.Unlock(); return calls[op] }
-	cli := newDisposableTerraform(t, fixture, server.URL)
+	cli := newDisposableCLI(t, fixture, server.URL, engine)
 	email := "combined-teardown-" + uuid.NewString() + "@acceptance.example"
 	cli.writeConfig(t, fmt.Sprintf(`terraform {
- required_providers { twenty = { source = "glitchedmob/twenty" } }
+ required_providers { twenty = { source = "registry.terraform.io/glitchedmob/twenty" } }
 }
 provider "twenty" { allow_insecure_http = true }
 resource "twenty_role" "custom" {
- label = "Combined teardown regression"
+ label = "Combined %s teardown regression"
  permission_flags = []
 }
 resource "twenty_workspace_member" "declared" {
  email = %q
  role_id = twenty_role.custom.id
 }
-`, email))
+`, engine, email))
 	cli.requireSuccess(t, "apply", "-auto-approve")
 	before := cli.resources(t)
 	roleID, validID := before["twenty_role.custom"]["id"].(string)
@@ -95,6 +96,21 @@ resource "twenty_workspace_member" "declared" {
 	if len(before) != 2 || before["twenty_workspace_member.declared"]["status"] != "pending" || before["twenty_workspace_member.declared"]["id"] != compoundID {
 		t.Fatal("Terraform did not own both the custom role and pending membership")
 	}
+	cli.requireSuccess(t, "plan", "-detailed-exitcode")
+	cli.requireSuccess(t, "state", "rm", "twenty_workspace_member.declared")
+	cli.requireSuccess(t, "import", "twenty_workspace_member.declared", compoundID)
+	cli.requireSuccess(t, "plan", "-detailed-exitcode")
+	_, err = client.UpdateOneRole(t.Context(), fixture.Operator.API, client.UpdateRoleInput{
+		Id: roleID, Update: client.UpdateRolePayload{CanAccessAllInboxChannels: nullable.NewNullableWithValue(true)},
+	})
+	if err != nil {
+		t.Fatal("introduce out-of-band role grant")
+	}
+	if _, code := cli.run(t, "plan", "-detailed-exitcode"); code != 2 {
+		t.Fatal("expected a plan to remove the out-of-band grant")
+	}
+	cli.requireSuccess(t, "apply", "-auto-approve")
+	cli.requireSuccess(t, "plan", "-detailed-exitcode")
 	account := fixture.AcceptInvitation(t, email, roleID)
 	cli.requireSuccess(t, "apply", "-refresh-only", "-auto-approve")
 	cli.requireSuccess(t, "plan", "-detailed-exitcode")
@@ -103,7 +119,7 @@ resource "twenty_workspace_member" "declared" {
 		t.Fatal("accepted access did not preserve its compound identity/ownership")
 	}
 	cli.requireSuccess(t, "destroy", "-auto-approve")
-	if count("DeleteOneRole") != 1 || count("DeleteUserFromWorkspace") != 1 || count("SendInvitations") != 1 || count("UpdateWorkspaceMemberRole") != 0 || count("DeleteWorkspaceInvitation") != 0 || count("CreateOneRole") != 1 || count("UpsertPermissionFlags") != 1 || count("UpdateOneRole") != 0 {
+	if count("DeleteOneRole") != 1 || count("DeleteUserFromWorkspace") != 1 || count("SendInvitations") != 1 || count("UpdateWorkspaceMemberRole") != 0 || count("DeleteWorkspaceInvitation") != 0 || count("CreateOneRole") != 1 || count("UpsertPermissionFlags") != 2 || count("UpdateOneRole") != 1 {
 		t.Fatal("combined teardown retried or attempted an unrelated assignment/cache repair")
 	}
 	if len(cli.resources(t)) != 0 {
@@ -161,15 +177,25 @@ func protectedAdminIdentities(t *testing.T, fixture *acceptance.Fixture) []clien
 	return admins
 }
 
-type disposableTerraform struct {
+type disposableCLI struct {
 	dir    string
 	binary string
 	env    []string
 }
 
-func newDisposableTerraform(t *testing.T, fixture *acceptance.Fixture, endpoint string) *disposableTerraform {
+func newDisposableCLI(t *testing.T, fixture *acceptance.Fixture, endpoint, engine string) *disposableCLI {
 	t.Helper()
-	dir := t.TempDir()
+	// go-plugin creates its Unix socket in TMPDIR. Full subtest names can
+	// exceed the socket path limit on macOS.
+	dir, err := os.MkdirTemp("", "twenty-")
+	if err != nil {
+		t.Fatal("create disposable CLI directory")
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error("remove disposable CLI directory")
+		}
+	})
 	bin := filepath.Join(dir, "bin")
 	if err := os.Mkdir(bin, 0o700); err != nil {
 		t.Fatal("create local provider binary directory")
@@ -194,72 +220,74 @@ func newDisposableTerraform(t *testing.T, fixture *acceptance.Fixture, endpoint 
 		t.Fatal("build local acceptance provider binary")
 	}
 	config := filepath.Join(dir, "terraform.rc")
-	if err := os.WriteFile(config, []byte(fmt.Sprintf("provider_installation {\n dev_overrides {\n \"glitchedmob/twenty\" = %q\n }\n direct {}\n}\n", bin)), 0o600); err != nil {
+	if err := os.WriteFile(config, []byte(fmt.Sprintf("provider_installation {\n dev_overrides {\n \"registry.terraform.io/glitchedmob/twenty\" = %q\n }\n direct {}\n}\n", bin)), 0o600); err != nil {
 		t.Fatal("write local dev override")
 	}
-	binary := os.Getenv("TF_ACC_TERRAFORM_PATH")
+	binary, wantVersion := os.Getenv("TF_ACC_TERRAFORM_PATH"), "1.14.7"
+	if engine == "tofu" {
+		binary, wantVersion = os.Getenv("TF_ACC_TOFU_PATH"), "1.13.9"
+	}
 	if binary == "" {
-		var err error
-		binary, err = exec.LookPath("terraform")
+		binary, err = exec.LookPath(engine)
 		if err != nil {
-			t.Fatal("locate pinned Terraform executable")
+			t.Fatalf("locate pinned %s executable", engine)
 		}
 	}
-	binary, err := filepath.Abs(binary)
+	binary, err = filepath.Abs(binary)
 	if err != nil {
-		t.Fatal("resolve pinned Terraform executable")
+		t.Fatalf("resolve pinned %s executable", engine)
 	}
-	cli := &disposableTerraform{dir: dir, binary: binary, env: []string{
+	cli := &disposableCLI{dir: dir, binary: binary, env: []string{
 		"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "TMPDIR=" + dir,
-		"TF_CLI_CONFIG_FILE=" + config, "TF_IN_AUTOMATION=1", "TF_INPUT=0", "CHECKPOINT_DISABLE=1",
+		"TF_CLI_CONFIG_FILE=" + config, "TF_CLI_ARGS=-no-color", "TF_IN_AUTOMATION=1", "TF_INPUT=0", "CHECKPOINT_DISABLE=1",
 		"TWENTY_ENDPOINT=" + endpoint, "TWENTY_EMAIL=" + fixture.Operator.Email, "TWENTY_PASSWORD=" + fixture.Operator.Password,
 	}}
 	output, code := cli.run(t, "version", "-json")
 	var version struct {
 		TerraformVersion string `json:"terraform_version"`
 	}
-	if code != 0 || json.Unmarshal([]byte(output), &version) != nil || version.TerraformVersion != "1.14.7" {
-		t.Fatal("combined regression requires the pinned local Terraform 1.14.7 binary")
+	if code != 0 || json.Unmarshal([]byte(output), &version) != nil || version.TerraformVersion != wantVersion {
+		t.Fatalf("combined regression requires the pinned local %s %s binary", engine, wantVersion)
 	}
 	return cli
 }
 
-func (c *disposableTerraform) writeConfig(t *testing.T, config string) {
+func (c *disposableCLI) writeConfig(t *testing.T, config string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(c.dir, "main.tf"), []byte(config), 0o600); err != nil {
-		t.Fatal("write disposable Terraform configuration")
+		t.Fatal("write disposable CLI configuration")
 	}
 }
 
-func (c *disposableTerraform) run(t *testing.T, args ...string) (string, int) {
+func (c *disposableCLI) run(t *testing.T, args ...string) (string, int) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, c.binary, append(args, "-no-color")...)
+	cmd := exec.CommandContext(ctx, c.binary, args...)
 	cmd.Dir, cmd.Env = c.dir, c.env
 	output, err := cmd.CombinedOutput()
 	if err == nil {
 		return string(output), 0
 	}
 	if ctx.Err() != nil {
-		t.Fatal("disposable Terraform command exceeded its timeout")
+		t.Fatal("disposable CLI command exceeded its timeout")
 	}
 	if exit, ok := err.(*exec.ExitError); ok {
 		return string(output), exit.ExitCode()
 	}
-	t.Fatal("execute pinned local Terraform binary")
+	t.Fatal("execute pinned local CLI binary")
 	return "", -1
 }
 
-func (c *disposableTerraform) requireSuccess(t *testing.T, args ...string) {
+func (c *disposableCLI) requireSuccess(t *testing.T, args ...string) {
 	t.Helper()
 	if _, code := c.run(t, args...); code != 0 {
 		// Never print CLI output. It can contain state or private runtime data.
-		t.Fatalf("disposable Terraform %s failed", args[0])
+		t.Fatalf("disposable CLI %s failed", args[0])
 	}
 }
 
-func (c *disposableTerraform) resources(t *testing.T) map[string]map[string]any {
+func (c *disposableCLI) resources(t *testing.T) map[string]map[string]any {
 	t.Helper()
 	output, code := c.run(t, "show", "-json")
 	var state struct {
@@ -273,7 +301,7 @@ func (c *disposableTerraform) resources(t *testing.T) map[string]map[string]any 
 		}
 	}
 	if code != 0 || json.Unmarshal([]byte(output), &state) != nil {
-		t.Fatal("read disposable Terraform state in memory")
+		t.Fatal("read disposable CLI state in memory")
 	}
 	result := map[string]map[string]any{}
 	for _, resource := range state.Values.RootModule.Resources {

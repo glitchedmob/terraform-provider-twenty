@@ -48,6 +48,7 @@ type roleResourceModel struct {
 	CanBeAssignedToAPIKeys        types.Bool   `tfsdk:"can_be_assigned_to_api_keys"`
 	CanUpdateAllSettings          types.Bool   `tfsdk:"can_update_all_settings"`
 	CanAccessAllTools             types.Bool   `tfsdk:"can_access_all_tools"`
+	CanAccessAllInboxChannels     types.Bool   `tfsdk:"can_access_all_inbox_channels"`
 	CanReadAllObjectRecords       types.Bool   `tfsdk:"can_read_all_object_records"`
 	CanUpdateAllObjectRecords     types.Bool   `tfsdk:"can_update_all_object_records"`
 	CanSoftDeleteAllObjectRecords types.Bool   `tfsdk:"can_soft_delete_all_object_records"`
@@ -87,6 +88,7 @@ func roleBooleanFields() []roleBooleanField {
 		{name: "can_be_assigned_to_api_keys", description: "Whether API keys can receive the role. Defaults to false."},
 		{name: "can_update_all_settings", description: "Grants all settings permissions, regardless of explicit flags. Defaults to false."},
 		{name: "can_access_all_tools", description: "Grants all tools permissions. Defaults to false."},
+		{name: "can_access_all_inbox_channels", description: "Grants access to all inbox channels. Defaults to false."},
 		{name: "can_read_all_object_records", description: "Grants read access to all object records. Required for global object write/delete grants. Defaults to false. This resource does not read CRM records."},
 		{name: "can_update_all_object_records", description: "Grants update access to all object records. Defaults to false."},
 		{name: "can_soft_delete_all_object_records", description: "Grants soft-delete access to all object records. Defaults to false."},
@@ -94,7 +96,7 @@ func roleBooleanFields() []roleBooleanField {
 	}
 }
 func (m roleResourceModel) booleans() []types.Bool {
-	return []types.Bool{m.CanBeAssignedToUsers, m.CanBeAssignedToAgents, m.CanBeAssignedToAPIKeys, m.CanUpdateAllSettings, m.CanAccessAllTools, m.CanReadAllObjectRecords, m.CanUpdateAllObjectRecords, m.CanSoftDeleteAllObjectRecords, m.CanDestroyAllObjectRecords}
+	return []types.Bool{m.CanBeAssignedToUsers, m.CanBeAssignedToAgents, m.CanBeAssignedToAPIKeys, m.CanUpdateAllSettings, m.CanAccessAllTools, m.CanAccessAllInboxChannels, m.CanReadAllObjectRecords, m.CanUpdateAllObjectRecords, m.CanSoftDeleteAllObjectRecords, m.CanDestroyAllObjectRecords}
 }
 func (r *roleResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	r.client, r.mutationLock, r.identity = nil, nil, client.Identity{}
@@ -183,6 +185,7 @@ func (m roleResourceModel) payload() client.UpdateRolePayload {
 		CanBeAssignedToApiKeys:        nullable.NewNullableWithValue(m.CanBeAssignedToAPIKeys.ValueBool()),
 		CanUpdateAllSettings:          nullable.NewNullableWithValue(m.CanUpdateAllSettings.ValueBool()),
 		CanAccessAllTools:             nullable.NewNullableWithValue(m.CanAccessAllTools.ValueBool()),
+		CanAccessAllInboxChannels:     nullable.NewNullableWithValue(m.CanAccessAllInboxChannels.ValueBool()),
 		CanReadAllObjectRecords:       nullable.NewNullableWithValue(m.CanReadAllObjectRecords.ValueBool()),
 		CanUpdateAllObjectRecords:     nullable.NewNullableWithValue(m.CanUpdateAllObjectRecords.ValueBool()),
 		CanSoftDeleteAllObjectRecords: nullable.NewNullableWithValue(m.CanSoftDeleteAllObjectRecords.ValueBool()),
@@ -201,6 +204,7 @@ func (m roleResourceModel) createInput() client.CreateRoleInput {
 		CanBeAssignedToApiKeys:        p.CanBeAssignedToApiKeys,
 		CanUpdateAllSettings:          p.CanUpdateAllSettings,
 		CanAccessAllTools:             p.CanAccessAllTools,
+		CanAccessAllInboxChannels:     p.CanAccessAllInboxChannels,
 		CanReadAllObjectRecords:       p.CanReadAllObjectRecords,
 		CanUpdateAllObjectRecords:     p.CanUpdateAllObjectRecords,
 		CanSoftDeleteAllObjectRecords: p.CanSoftDeleteAllObjectRecords,
@@ -220,6 +224,7 @@ func (m *roleResourceModel) fromAPI(ctx context.Context, role client.GetRolesGet
 		CanBeAssignedToAPIKeys:        values.CanBeAssignedToAPIKeys,
 		CanUpdateAllSettings:          values.CanUpdateAllSettings,
 		CanAccessAllTools:             values.CanAccessAllTools,
+		CanAccessAllInboxChannels:     values.CanAccessAllInboxChannels,
 		CanReadAllObjectRecords:       values.CanReadAllObjectRecords,
 		CanUpdateAllObjectRecords:     values.CanUpdateAllObjectRecords,
 		CanSoftDeleteAllObjectRecords: values.CanSoftDeleteAllObjectRecords,
@@ -262,7 +267,7 @@ func readManagedRole(ctx context.Context, api graphql.Client, id string) (*clien
 }
 func roleError(d *diag.Diagnostics, action string, err error) {
 	detail := client.DiagnosticMessage(err)
-	for _, known := range []error{errInvalidRoleResponse, errUnsafeRole, errInvalidInvitationResponse, errRoleInvitationReference} {
+	for _, known := range []error{errInvalidRoleResponse, errUnsafeRole, errAgentRoleVisibility, errInvalidInvitationResponse, errRoleInvitationReference} {
 		if errors.Is(err, known) {
 			detail = known.Error()
 			break
@@ -447,14 +452,11 @@ func (r *roleResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	if snapshot.role(state.ID.ValueString()) == nil {
 		return
 	}
-	// Application defaults and invitation references are not in role assignment
-	// relations. Only deletion needs APPLICATIONS and WORKSPACE_MEMBERS reads.
-	applications, err := client.FindManyApplications(ctx, roleSafetyClient{r.client})
+	snapshot.references, err = client.RoleDeletionReferences(ctx, roleSafetyClient{r.client})
 	if err != nil {
 		roleError(&resp.Diagnostics, "Delete", err)
 		return
 	}
-	snapshot.applications = applications.FindManyApplications
 	snapshot.invitations, err = readWorkspaceInvitations(ctx, r.client)
 	if err != nil {
 		roleError(&resp.Diagnostics, "Delete", err)

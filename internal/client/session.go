@@ -4,7 +4,6 @@ package client
 
 import (
 	"context"
-	"errors"
 	"net/mail"
 	"slices"
 	"strings"
@@ -27,16 +26,11 @@ type Identity struct {
 	PermissionFlags   []PermissionFlagType
 }
 
-// Session keeps rotating credentials in memory. Its gate serializes requests and
-// renewal so a rotating refresh token is never consumed concurrently.
+// Session holds only the short-lived access token for this provider configuration.
 type Session struct {
-	wire       *sessionWireClient
-	gate       chan struct{}
-	tokens     TokenPair
-	refreshAt  time.Time
-	identity   Identity
-	renewError error
-	now        func() time.Time
+	wire     *sessionWireClient
+	access   Token
+	identity Identity
 }
 
 var _ graphql.Client = (*Session)(nil)
@@ -68,10 +62,11 @@ func NewSession(ctx context.Context, endpoint, email, password string, allowHTTP
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{wire: wire, gate: make(chan struct{}, 1), now: time.Now}
-	if err := s.replaceTokens(exchange.GetAuthTokensFromLoginToken.Tokens.TokenPair); err != nil {
-		return nil, err
+	access := exchange.GetAuthTokensFromLoginToken.Tokens.AccessOrWorkspaceAgnosticToken
+	if !validSessionToken(access, time.Now()) {
+		return nil, errMalformedResponse
 	}
+	s := &Session{wire: wire, access: access}
 	user, err := CurrentUser(ctx, s)
 	if err != nil {
 		return nil, err
@@ -119,100 +114,16 @@ func (s *Session) GetRoles(ctx context.Context) (*GetRolesResponse, error) {
 	return GetRoles(ctx, s)
 }
 
-// Refresh explicitly renews the session using the server-issued refresh token.
-// It is useful for long-running callers and never signs or fabricates credentials.
-func (s *Session) Refresh(ctx context.Context) error {
-	ctx, cancel := context.WithTimeout(ctx, sessionTimeout)
-	defer cancel()
-	if err := s.lock(ctx); err != nil {
-		return err
-	}
-	defer s.unlock()
-	return s.renew(ctx)
-}
-
-// MakeRequest renews proactively, then sends the request once. Permission and
-// authentication failures never cause a blind retry of the operation.
+// MakeRequest never replays a mutation or logs back in on expiry.
+// Twenty no longer issues refresh tokens for password logins.
 func (s *Session) MakeRequest(ctx context.Context, req *graphql.Request, resp *graphql.Response) error {
-	ctx, cancel := context.WithTimeout(ctx, sessionTimeout)
-	defer cancel()
-	if err := s.lock(ctx); err != nil {
-		return err
-	}
-	defer s.unlock()
-	if s.renewError != nil {
-		return s.renewError
-	}
-	if !s.now().Before(s.refreshAt) {
-		if err := s.renew(ctx); err != nil {
-			return err
-		}
-	}
-	return s.wire.makeRequest(ctx, req, resp, s.tokens.AccessOrWorkspaceAgnosticToken.Token)
-}
-
-func (s *Session) lock(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	select {
-	case s.gate <- struct{}{}:
-		if err := ctx.Err(); err != nil {
-			s.unlock()
-			return err
-		}
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
+	if !time.Now().Before(s.access.ExpiresAt) {
+		return errSessionExpired
 	}
-}
-
-func (s *Session) unlock() { <-s.gate }
-
-func (s *Session) renew(ctx context.Context) error {
-	if s.renewError != nil {
-		return s.renewError
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if !validSessionToken(s.tokens.RefreshToken, s.now()) {
-		s.renewError = errSessionExpired
-		s.tokens = TokenPair{}
-		return s.renewError
-	}
-	result, err := RenewToken(ctx, s.wire, s.tokens.RefreshToken.Token)
-	if err == nil {
-		err = s.replaceTokens(result.RenewToken.Tokens.TokenPair)
-	}
-	if err != nil {
-		// The server may have consumed the rotating token even if the response was
-		// lost. Require reconfiguration instead of replaying it on another call.
-		s.renewError = errRenewalFailed
-		s.tokens = TokenPair{}
-		if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
-			s.renewError = err
-		}
-		return err
-	}
-	return nil
-}
-
-func (s *Session) replaceTokens(pair TokenPair) error {
-	now := s.now()
-	if !validSessionToken(pair.AccessOrWorkspaceAgnosticToken, now) || !validSessionToken(pair.RefreshToken, now) {
-		return errMalformedResponse
-	}
-	// Short-lived tokens need proportionally smaller headroom; a fixed skew
-	// would otherwise renew a valid short-lived token on every request.
-	expiry := pair.AccessOrWorkspaceAgnosticToken.ExpiresAt
-	if pair.RefreshToken.ExpiresAt.Before(expiry) {
-		expiry = pair.RefreshToken.ExpiresAt
-	}
-	lead := min(30*time.Second, expiry.Sub(now)/10)
-	s.tokens = pair
-	s.refreshAt = expiry.Add(-lead)
-	return nil
+	return s.wire.makeRequest(ctx, req, resp, s.access.Token)
 }
 
 func validSessionToken(token Token, now time.Time) bool {

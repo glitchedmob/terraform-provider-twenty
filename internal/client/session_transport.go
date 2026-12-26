@@ -43,8 +43,7 @@ var (
 	errRequestFailed       = errors.New("twenty Metadata request failed; check connectivity and TLS configuration")
 	errResponseTooLarge    = errors.New("twenty Metadata response exceeded the size limit")
 	errRequestTooLarge     = errors.New("twenty Metadata request exceeded the size limit")
-	errSessionExpired      = errors.New("twenty session expired; configure the provider again")
-	errRenewalFailed       = errors.New("twenty session renewal failed; configure the provider again")
+	errSessionExpired      = errors.New("twenty access token expired; start a new plan and review any partial changes before applying")
 	errAuthentication      = errors.New("twenty session authentication was rejected; configure the provider again")
 	errServer              = errors.New("twenty could not complete the Metadata operation")
 	errRoleDeletionCache   = errors.New("twenty could not delete the role because its role-assignment cache references missing workspace memberships. Membership removal may already have succeeded. The role remains managed in state; inspect current membership and role state and resolve the upstream cache defect before another teardown attempt. No automatic retry or assignment repair was attempted")
@@ -58,7 +57,7 @@ func DiagnosticMessage(err error) string {
 		errPasswordDisabled, errCaptchaRequired, errMFARequired, errEmailUnverified,
 		errAccountDisabled, errPermissionDenied, errMalformedResponse, errMalformedIdentity,
 		errRedirect, errRequestFailed, errResponseTooLarge, errRequestTooLarge,
-		errSessionExpired, errRenewalFailed, errAuthentication, errRoleDeletionCache, errServer,
+		errSessionExpired, errAuthentication, errRoleDeletionCache, errServer,
 		context.Canceled, context.DeadlineExceeded,
 	} {
 		if errors.Is(err, known) {
@@ -292,13 +291,17 @@ func (c *sessionWireClient) makeRequest(ctx context.Context, req *graphql.Reques
 	if err := json.Unmarshal(envelope.Data, &fields); err != nil || fields == nil {
 		return errMalformedResponse
 	}
-	field := strings.ToLower(req.OpName[:1]) + req.OpName[1:]
-	value, ok := fields[field]
-	if !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
-		return errMalformedResponse
+	roots := []string{strings.ToLower(req.OpName[:1]) + req.OpName[1:]}
+	if req.OpName == "RoleDeletionReferences" {
+		roots = []string{"findManyApplications", "webhooks"}
+	}
+	for _, root := range roots {
+		if value, ok := fields[root]; !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return errMalformedResponse
+		}
 	}
 	if req.OpName == "CurrentUser" {
-		if err := validateCurrentUserResponse(value); err != nil {
+		if err := validateCurrentUserResponse(fields["currentUser"]); err != nil {
 			return err
 		}
 	}

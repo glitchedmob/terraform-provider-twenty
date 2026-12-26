@@ -42,7 +42,7 @@ Inject `TWENTY_ENDPOINT`, `TWENTY_EMAIL`, and `TWENTY_PASSWORD` into the Terrafo
 
 Use the HTTPS instance base URL, without `/metadata` or another path. Redirects are rejected. Local HTTP requires `allow_insecure_http = true` and a `localhost` or literal loopback address; certificate verification is never disabled.
 
-Each provider configuration starts a new session. Access and rotating refresh tokens stay in process memory and are not stored in Terraform state. If renewal fails, start a new Terraform run.
+Each provider configuration logs in once and holds the short-lived access token in memory. Twenty no longer issues refresh tokens for password sign-in. When the access token expires (30 minutes by default), the provider stops rather than replaying a request. Review any partial changes with a new plan before applying again.
 
 ## Permissions
 
@@ -50,7 +50,7 @@ Each provider configuration starts a new session. Access and rotating refresh to
 | --- | --- |
 | Read current workspace | None |
 | Read, create, or update roles | `ROLES` |
-| Delete roles | `ROLES`, `APPLICATIONS`, `WORKSPACE_MEMBERS` |
+| Delete roles | `ROLES`, `APPLICATIONS`, `API_KEYS_AND_WEBHOOKS`, `WORKSPACE_MEMBERS` |
 | Manage or import memberships | `ROLES`, `WORKSPACE_MEMBERS` |
 
 Role mutations also need visibility of current workspace members. A role with `can_update_all_settings = true` covers all settings permissions; object-record grants do not.

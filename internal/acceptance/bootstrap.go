@@ -72,7 +72,7 @@ func Bootstrap(t *testing.T, stack *Stack) *Fixture {
 	}
 	var admin client.RoleProperties
 	for _, role := range roles.GetRoles {
-		if role.CanUpdateAllSettings {
+		if role.UniversalIdentifier.GetOrEmpty() == "20202020-02c2-43f2-b94d-cab1f2b532eb" && role.CanUpdateAllSettings && role.CanBeAssignedToUsers {
 			admin = role.RoleProperties
 			break
 		}

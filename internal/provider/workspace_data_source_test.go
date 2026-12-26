@@ -368,7 +368,7 @@ func TestWorkspaceDataSourceSessionDenial(t *testing.T) {
 				case "GetLoginTokenFromCredentials":
 					value = map[string]any{"loginToken": map[string]any{"token": "test-login", "expiresAt": expiry}}
 				case "GetAuthTokensFromLoginToken":
-					value = map[string]any{"tokens": map[string]any{"accessOrWorkspaceAgnosticToken": map[string]any{"token": "test-access", "expiresAt": expiry}, "refreshToken": map[string]any{"token": "test-refresh", "expiresAt": expiry}}}
+					value = map[string]any{"tokens": map[string]any{"accessOrWorkspaceAgnosticToken": map[string]any{"token": "test-access", "expiresAt": expiry}}}
 				case "CurrentUser":
 					value = m.user
 				case "CurrentWorkspace":

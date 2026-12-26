@@ -128,16 +128,12 @@ func (v *BootstrapAccessAvailableWorkspacesAvailableWorkspacesForSignUpAvailable
 // BootstrapAccessTokensAuthTokenPair includes the requested fields of the GraphQL type AuthTokenPair.
 type BootstrapAccessTokensAuthTokenPair struct {
 	AccessOrWorkspaceAgnosticToken BootstrapToken `json:"accessOrWorkspaceAgnosticToken"`
-	RefreshToken                   BootstrapToken `json:"refreshToken"`
 }
 
 // GetAccessOrWorkspaceAgnosticToken returns BootstrapAccessTokensAuthTokenPair.AccessOrWorkspaceAgnosticToken, and is useful for accessing the field via an interface.
 func (v *BootstrapAccessTokensAuthTokenPair) GetAccessOrWorkspaceAgnosticToken() BootstrapToken {
 	return v.AccessOrWorkspaceAgnosticToken
 }
-
-// GetRefreshToken returns BootstrapAccessTokensAuthTokenPair.RefreshToken, and is useful for accessing the field via an interface.
-func (v *BootstrapAccessTokensAuthTokenPair) GetRefreshToken() BootstrapToken { return v.RefreshToken }
 
 // Test-only onboarding for a future disposable local stack.
 // Do not use these operations in provider configuration or managed resources.
@@ -197,8 +193,20 @@ func (v *BootstrapWorkspaceWorkspaceWorkspaceUrlsAndIdWorkspaceUrls) GetSubdomai
 }
 
 type SignUpInNewWorkspaceInput struct {
-	DisplayName nullable.Nullable[string] `json:"displayName,omitempty"`
-	Subdomain   nullable.Nullable[string] `json:"subdomain,omitempty"`
+	AffiliatePartnerName nullable.Nullable[string] `json:"affiliatePartnerName,omitempty"`
+	CaptchaToken         nullable.Nullable[string] `json:"captchaToken,omitempty"`
+	DisplayName          nullable.Nullable[string] `json:"displayName,omitempty"`
+	Subdomain            nullable.Nullable[string] `json:"subdomain,omitempty"`
+}
+
+// GetAffiliatePartnerName returns SignUpInNewWorkspaceInput.AffiliatePartnerName, and is useful for accessing the field via an interface.
+func (v *SignUpInNewWorkspaceInput) GetAffiliatePartnerName() nullable.Nullable[string] {
+	return v.AffiliatePartnerName
+}
+
+// GetCaptchaToken returns SignUpInNewWorkspaceInput.CaptchaToken, and is useful for accessing the field via an interface.
+func (v *SignUpInNewWorkspaceInput) GetCaptchaToken() nullable.Nullable[string] {
+	return v.CaptchaToken
 }
 
 // GetDisplayName returns SignUpInNewWorkspaceInput.DisplayName, and is useful for accessing the field via an interface.
@@ -471,6 +479,7 @@ const (
 	WorkspaceActivationStatusInactive        WorkspaceActivationStatus = "INACTIVE"
 	WorkspaceActivationStatusOngoingCreation WorkspaceActivationStatus = "ONGOING_CREATION"
 	WorkspaceActivationStatusPendingCreation WorkspaceActivationStatus = "PENDING_CREATION"
+	WorkspaceActivationStatusPreCreated      WorkspaceActivationStatus = "PRE_CREATED"
 	WorkspaceActivationStatusSuspended       WorkspaceActivationStatus = "SUSPENDED"
 )
 
@@ -480,6 +489,7 @@ var AllWorkspaceActivationStatus = []WorkspaceActivationStatus{
 	WorkspaceActivationStatusInactive,
 	WorkspaceActivationStatusOngoingCreation,
 	WorkspaceActivationStatusPendingCreation,
+	WorkspaceActivationStatusPreCreated,
 	WorkspaceActivationStatusSuspended,
 }
 
@@ -750,9 +760,6 @@ fragment BootstrapAccess on AvailableWorkspacesAndAccessTokens {
 		accessOrWorkspaceAgnosticToken {
 			... BootstrapToken
 		}
-		refreshToken {
-			... BootstrapToken
-		}
 	}
 	availableWorkspaces {
 		availableWorkspacesForSignIn {
@@ -822,9 +829,6 @@ mutation TestVerifyEmail ($emailVerificationToken: String!, $email: String!, $ca
 fragment BootstrapAccess on AvailableWorkspacesAndAccessTokens {
 	tokens {
 		accessOrWorkspaceAgnosticToken {
-			... BootstrapToken
-		}
-		refreshToken {
 			... BootstrapToken
 		}
 	}

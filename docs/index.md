@@ -9,7 +9,7 @@ description: |-
 
 Manage custom roles and email-based workspace memberships through Twenty's Metadata API. Data sources read existing roles and the authenticated workspace. Workspace settings, global accounts/passwords, object/field permission rules, and CRM records are not managed.
 
-Requires **Twenty v2.46.0 or later**. This is the supported and CI-tested minimum, not a runtime version check. The provider is not yet published to the Registry; follow [local setup and authentication](guides/authentication.md).
+Requires **Twenty v2.75.2 or later**. This is the supported and CI-tested minimum, not a runtime version check. The provider is not yet published to the Registry; follow [local setup and authentication](guides/authentication.md).
 
 ## Example usage
 

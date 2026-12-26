@@ -15,7 +15,7 @@ func TestRoleResponseRequiredBooleans(t *testing.T) {
 	t.Parallel()
 	for _, field := range []string{
 		"isEditable", "canBeAssignedToUsers", "canBeAssignedToAgents", "canBeAssignedToApiKeys",
-		"canUpdateAllSettings", "canAccessAllTools", "canReadAllObjectRecords", "canUpdateAllObjectRecords",
+		"canUpdateAllSettings", "canAccessAllTools", "canAccessAllInboxChannels", "canReadAllObjectRecords", "canUpdateAllObjectRecords",
 		"canSoftDeleteAllObjectRecords", "canDestroyAllObjectRecords",
 	} {
 		t.Run(field, func(t *testing.T) {

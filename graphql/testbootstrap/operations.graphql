@@ -11,10 +11,6 @@ fragment BootstrapAccess on AvailableWorkspacesAndAccessTokens {
     accessOrWorkspaceAgnosticToken {
       ...BootstrapToken
     }
-    # @genqlient(flatten: true)
-    refreshToken {
-      ...BootstrapToken
-    }
   }
   availableWorkspaces {
     availableWorkspacesForSignIn {
@@ -75,6 +71,8 @@ mutation TestVerifyEmail(
 }
 
 # Service requires nonblank displayName even though SDL marks it optional.
+# @genqlient(for: "SignUpInNewWorkspaceInput.affiliatePartnerName", omitempty: true)
+# @genqlient(for: "SignUpInNewWorkspaceInput.captchaToken", omitempty: true)
 # @genqlient(for: "SignUpInNewWorkspaceInput.displayName", omitempty: true)
 # @genqlient(for: "SignUpInNewWorkspaceInput.subdomain", omitempty: true)
 mutation TestCreateWorkspace(

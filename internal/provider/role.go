@@ -32,6 +32,7 @@ type roleModel struct {
 	CanBeAssignedToAPIKeys        types.Bool   `tfsdk:"can_be_assigned_to_api_keys"`
 	CanUpdateAllSettings          types.Bool   `tfsdk:"can_update_all_settings"`
 	CanAccessAllTools             types.Bool   `tfsdk:"can_access_all_tools"`
+	CanAccessAllInboxChannels     types.Bool   `tfsdk:"can_access_all_inbox_channels"`
 	CanReadAllObjectRecords       types.Bool   `tfsdk:"can_read_all_object_records"`
 	CanUpdateAllObjectRecords     types.Bool   `tfsdk:"can_update_all_object_records"`
 	CanSoftDeleteAllObjectRecords types.Bool   `tfsdk:"can_soft_delete_all_object_records"`
@@ -86,6 +87,7 @@ func roleModelFromAPI(ctx context.Context, role client.GetRolesGetRolesRole, sel
 		CanBeAssignedToAPIKeys:        types.BoolValue(role.CanBeAssignedToApiKeys),
 		CanUpdateAllSettings:          types.BoolValue(role.CanUpdateAllSettings),
 		CanAccessAllTools:             types.BoolValue(role.CanAccessAllTools),
+		CanAccessAllInboxChannels:     types.BoolValue(role.CanAccessAllInboxChannels),
 		CanReadAllObjectRecords:       types.BoolValue(role.CanReadAllObjectRecords),
 		CanUpdateAllObjectRecords:     types.BoolValue(role.CanUpdateAllObjectRecords),
 		CanSoftDeleteAllObjectRecords: types.BoolValue(role.CanSoftDeleteAllObjectRecords),
@@ -103,7 +105,7 @@ func roleNullableString(value nullable.Nullable[string]) types.String {
 
 // Generated non-null strings and booleans decode JSON null into zero values.
 // Validate their presence before decoding into the unchanged generated types.
-// This wrapper uses the session's transport, including renewal and redaction.
+// This wrapper uses the session's transport, including error redaction.
 type roleQueryClient struct {
 	graphql.Client
 }
@@ -150,7 +152,7 @@ func validateRoleResponse(raw json.RawMessage) error {
 		}
 		for _, name := range []string{
 			"isEditable", "canBeAssignedToUsers", "canBeAssignedToAgents", "canBeAssignedToApiKeys",
-			"canUpdateAllSettings", "canAccessAllTools", "canReadAllObjectRecords", "canUpdateAllObjectRecords",
+			"canUpdateAllSettings", "canAccessAllTools", "canAccessAllInboxChannels", "canReadAllObjectRecords", "canUpdateAllObjectRecords",
 			"canSoftDeleteAllObjectRecords", "canDestroyAllObjectRecords",
 		} {
 			var value *bool

@@ -83,6 +83,10 @@ func (d *roleDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 				MarkdownDescription: "Whether the role grants access to all tools.",
 				Computed:            true,
 			},
+			"can_access_all_inbox_channels": schema.BoolAttribute{
+				MarkdownDescription: "Whether the role grants access to all inbox channels.",
+				Computed:            true,
+			},
 			"can_read_all_object_records": schema.BoolAttribute{
 				MarkdownDescription: "Whether the role grants read access to all object records. This data source does not read CRM records.",
 				Computed:            true,

@@ -18,6 +18,10 @@ fragment AvailableWorkspaceIdentity on AvailableWorkspace {
   workspaceUrls { customUrl subdomainUrl }
 }
 
+fragment AssignedRole on Role {
+  id
+}
+
 fragment MemberIdentity on WorkspaceMember {
   id
   userId
@@ -26,7 +30,7 @@ fragment MemberIdentity on WorkspaceMember {
   name { firstName lastName }
   # @genqlient(flatten: true)
   roles {
-    ...RoleDetails
+    ...AssignedRole
   }
 }
 
@@ -48,10 +52,6 @@ query CurrentUser {
       id
       userId
       permissionFlags
-      # @genqlient(flatten: true)
-      objectPermissions {
-        ...ObjectPermissionDetails
-      }
     }
     # @genqlient(flatten: true)
     workspaceMember {
